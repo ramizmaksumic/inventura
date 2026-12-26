@@ -1,42 +1,16 @@
 <?php
 
-use App\Models\User;
-use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
-use Livewire\Livewire;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Actions\UpdateTeamMemberRole;
+use Tests\Support\TenantFixtures;
 
-test('team member roles can be updated', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    $user->currentTeam->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('managingRoleFor', $otherUser)
-        ->set('currentRole', 'editor')
-        ->call('updateRole');
-
-    expect($otherUser->fresh()->hasTeamRole(
-        $user->currentTeam->fresh(), 'editor'
-    ))->toBeTrue();
-});
-
-test('only team owner can update team member roles', function () {
-    $user = User::factory()->withPersonalTeam()->create();
-
-    $user->currentTeam->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    $this->actingAs($otherUser);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('managingRoleFor', $otherUser)
-        ->set('currentRole', 'editor')
-        ->call('updateRole')
-        ->assertStatus(403);
-
-    expect($otherUser->fresh()->hasTeamRole(
-        $user->currentTeam->fresh(), 'admin'
-    ))->toBeTrue();
-});
+test('generic role updates cannot change privileges', function (string $actor) {
+    $venue = TenantFixtures::venue();
+    $team = $venue['owner']->currentTeam;
+    $member = $venue['employee'];
+    expect(fn () => app(UpdateTeamMemberRole::class)->update($venue[$actor], $team, $member->id, 'admin'))
+        ->toThrow(AuthorizationException::class);
+    $this->assertDatabaseHas('team_user', [
+        'user_id' => $member->id, 'team_id' => $team->id, 'role' => 'employee',
+    ]);
+})->with(['owner', 'employee']);

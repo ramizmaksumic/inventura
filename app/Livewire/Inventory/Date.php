@@ -2,13 +2,14 @@
 
 namespace App\Livewire\Inventory;
 
+use App\Livewire\Concerns\EnforcesTenantAccess;
 use App\Models\Inventory;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Date extends Component
 {
-    use WithPagination;
+    use EnforcesTenantAccess, WithPagination;
 
     public $search = '';
 
@@ -21,13 +22,13 @@ class Date extends Component
 
     public function render()
     {
-        $allInventories = Inventory::where(
-            'team_id',
-            auth()->user()->currentTeam->id
-        )
+        $this->authorizeTenant('viewAny', Inventory::class);
+
+        $allInventories = Inventory::where('team_id', $this->tenantTeamId())
             ->when($this->search, function ($query) {
                 $query->whereDate('inventory_date', 'like', "%{$this->search}%");
             })
+            ->with('user')
             ->latest()
             ->paginate(10);
 

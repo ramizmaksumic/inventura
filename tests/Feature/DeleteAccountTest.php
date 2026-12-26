@@ -1,31 +1,23 @@
 <?php
 
-use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Contracts\DeletesUsers;
 use Laravel\Jetstream\Features;
-use Laravel\Jetstream\Http\Livewire\DeleteUserForm;
-use Livewire\Livewire;
+use Tests\Support\TenantFixtures;
 
-test('user accounts can be deleted', function () {
-    $this->actingAs($user = User::factory()->create());
+test('account deletion is disabled before any team is detached', function (string $actor) {
+    $venue = TenantFixtures::venue();
+    $user = $venue[$actor];
+    expect(Features::hasAccountDeletionFeatures())->toBeFalse()
+        ->and(fn () => app(DeletesUsers::class)->delete($user))->toThrow(AuthorizationException::class)
+        ->and(fn () => $user->delete())->toThrow(AuthorizationException::class);
+    $this->assertDatabaseCount('users', 2);
+    $this->assertDatabaseCount('teams', 1);
+    $this->assertDatabaseCount('team_user', 1);
+})->with(['owner', 'employee']);
 
-    Livewire::test(DeleteUserForm::class)
-        ->set('password', 'password')
-        ->call('deleteUser');
-
-    expect($user->fresh())->toBeNull();
-})->skip(function () {
-    return ! Features::hasAccountDeletionFeatures();
-}, 'Account deletion is not enabled.');
-
-test('correct password must be provided before account can be deleted', function () {
-    $this->actingAs($user = User::factory()->create());
-
-    Livewire::test(DeleteUserForm::class)
-        ->set('password', 'wrong-password')
-        ->call('deleteUser')
-        ->assertHasErrors(['password']);
-
-    expect($user->fresh())->not->toBeNull();
-})->skip(function () {
-    return ! Features::hasAccountDeletionFeatures();
-}, 'Account deletion is not enabled.');
+test('even a correct password cannot enable the deletion form', function (string $password) {
+    $this->actingAs(TenantFixtures::venue()['owner']);
+    $this->delete('/user', ['password' => $password])->assertNotFound();
+    $this->assertDatabaseCount('users', 2);
+})->with(['password', 'wrong-password']);

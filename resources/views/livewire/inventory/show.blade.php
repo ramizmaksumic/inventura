@@ -1,5 +1,10 @@
 <div class="max-w-6xl mx-auto py-10">
 
+    <h1 class="text-2xl font-bold mb-6 font-oswald">
+        Inventura {{ \Carbon\Carbon::parse($inventory->inventory_date)->format('d.m.Y') }}
+    </h1>
+
+    @if($canViewStockValuation)
     @php
     $totalValue = 0;
 
@@ -15,16 +20,18 @@
     }
     @endphp
 
-    <h1 class="text-2xl font-bold mb-6 font-oswald">
-        Inventura {{ \Carbon\Carbon::parse($inventory->inventory_date)->format('d.m.Y') }}
-    </h1>
-
     <div class="mb-4 text-lg font-semibold">
         Vrijednost inventure:
         <span class="text-green-600">
             {{ number_format($totalValue,2) }} KM
         </span>
     </div>
+    @else
+    <div class="mb-4 text-sm text-gray-500">
+        Finansijski rezultat inventure čeka definisanje metodologije obračuna (Phase 05).
+        Vrijednost zaliha dostupna je samo vlasniku objekta.
+    </div>
+    @endif
 
     <div class="bg-white rounded shadow">
 
@@ -36,7 +43,9 @@
                     <th class="text-left p-3">Prethodno stanje</th>
                     <th class="text-left p-3">Trenutno stanje</th>
                     <th class="text-left p-3">Razlika</th>
+                    @if($canViewStockValuation)
                     <th class="text-left p-3">Vrijednost</th>
+                    @endif
                 </tr>
             </thead>
 
@@ -92,9 +101,11 @@ bg-blue-100
 
                     </td>
 
+                    @if($canViewStockValuation)
                     <td class="p-3">
                         {{ number_format($value,2) }} KM
                     </td>
+                    @endif
 
                 </tr>
 

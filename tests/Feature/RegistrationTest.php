@@ -1,35 +1,24 @@
 <?php
 
 use Laravel\Fortify\Features;
-use Laravel\Jetstream\Jetstream;
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+test('registration is disabled in Fortify', function () {
+    expect(Features::enabled(Features::registration()))->toBeFalse();
+});
 
-    $response->assertStatus(200);
-})->skip(function () {
-    return ! Features::enabled(Features::registration());
-}, 'Registration support is not enabled.');
+test('the registration screen is unavailable', function () {
+    $this->get('/register')->assertNotFound();
+});
 
-test('registration screen cannot be rendered if support is disabled', function () {
-    $response = $this->get('/register');
-
-    $response->assertStatus(404);
-})->skip(function () {
-    return Features::enabled(Features::registration());
-}, 'Registration support is enabled.');
-
-test('new users can register', function () {
-    $response = $this->post('/register', [
+test('a valid public registration cannot create a user or personal team', function () {
+    $this->post('/register', [
         'name' => 'Test User',
-        'email' => 'test@example.com',
+        'email' => 'fixture@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
-        'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
-    ]);
+    ])->assertNotFound();
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
-})->skip(function () {
-    return ! Features::enabled(Features::registration());
-}, 'Registration support is not enabled.');
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 0);
+    $this->assertDatabaseCount('teams', 0);
+});

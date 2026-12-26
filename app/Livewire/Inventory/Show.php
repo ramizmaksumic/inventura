@@ -2,28 +2,53 @@
 
 namespace App\Livewire\Inventory;
 
-use Livewire\Component;
+use App\Livewire\Concerns\EnforcesTenantAccess;
 use App\Models\Inventory;
+use Livewire\Component;
 
 class Show extends Component
 {
+    use EnforcesTenantAccess;
+
     public $inventory;
     public $items;
 
+    /**
+     * Owner-only, per PROJECT_SPECIFICATION.md 4.4 ("Pregled vrijednosti
+     * zaliha": Owner da, Employee "-"). Controls whether purchase_price
+     * and the purchase-based "Vrijednost" column are loaded/shown at all.
+     */
+    public $canViewStockValuation = true;
+
     public function mount(Inventory $inventory)
     {
-        // sigurnost – da korisnik vidi samo inventure svog tima
-        abort_if(
-            $inventory->team_id !== auth()->user()->currentTeam->id,
-            403
-        );
+        // Another venue's record: 404 without revealing it exists.
+        abort_unless($inventory->team_id === $this->tenantTeamId(), 404);
+
+        // Same venue but a disallowed operation would be 403; viewing a
+        // venue's own inventory history is allowed for both roles, so this
+        // only ever matters once a future ability narrows it further.
+        $this->authorizeTenant('view', $inventory);
+
+        $this->canViewStockValuation = $this->isOwner();
 
         $this->inventory = $inventory;
 
+        $productColumns = $this->canViewStockValuation
+            ? ['id', 'team_id', 'name', 'unit_type', 'purchase_price']
+            : ['id', 'team_id', 'name', 'unit_type'];
+
         $this->items = $inventory->items()
-            ->with('product')
+            ->with(['product' => fn ($query) => $query->select($productColumns)])
             ->orderBy('product_id')
             ->get();
+
+        // Defence in depth: an item whose product does not share this
+        // inventory's venue would indicate a corrupted or cross-tenant
+        // row. Never display it as if it belonged here.
+        $this->items = $this->items->filter(
+            fn ($item) => $item->product !== null && $item->product->team_id === $inventory->team_id
+        )->values();
     }
 
     public function render()

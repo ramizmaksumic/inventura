@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class TeamFactory extends Factory
 {
+    public function venue(): static
+    {
+        return $this->state(['personal_team' => false]);
+    }
+
     /**
      * Define the model's default state.
      *

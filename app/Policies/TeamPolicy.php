@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Enums\AccessRole;
 use App\Models\Team;
 use App\Models\User;
+use App\Tenancy\ResolveTenant;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class TeamPolicy
@@ -15,7 +17,7 @@ class TeamPolicy
      */
     public function viewAny(User $user): bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -23,7 +25,7 @@ class TeamPolicy
      */
     public function view(User $user, Team $team): bool
     {
-        return $user->belongsToTeam($team);
+        return $this->update($user, $team);
     }
 
     /**
@@ -31,7 +33,7 @@ class TeamPolicy
      */
     public function create(User $user): bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -39,7 +41,10 @@ class TeamPolicy
      */
     public function update(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        $assignment = app(ResolveTenant::class)->assignmentFor($user);
+
+        return ($assignment['role'] ?? null) === AccessRole::Owner
+            && $assignment['teamId'] === $team->getKey();
     }
 
     /**
@@ -47,7 +52,7 @@ class TeamPolicy
      */
     public function addTeamMember(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return false;
     }
 
     /**
@@ -55,7 +60,7 @@ class TeamPolicy
      */
     public function updateTeamMember(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return false;
     }
 
     /**
@@ -63,7 +68,7 @@ class TeamPolicy
      */
     public function removeTeamMember(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return false;
     }
 
     /**
@@ -71,6 +76,6 @@ class TeamPolicy
      */
     public function delete(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return false;
     }
 }

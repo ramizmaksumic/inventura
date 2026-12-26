@@ -1,16 +1,15 @@
 <?php
 
+use App\Models\Team;
 use App\Models\User;
-use Laravel\Jetstream\Http\Livewire\CreateTeamForm;
-use Livewire\Livewire;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Contracts\CreatesTeams;
 
-test('teams can be created', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    Livewire::test(CreateTeamForm::class)
-        ->set(['state' => ['name' => 'Test Team']])
-        ->call('createTeam');
-
-    expect($user->fresh()->ownedTeams)->toHaveCount(2);
-    expect($user->fresh()->ownedTeams()->latest('id')->first()->name)->toEqual('Test Team');
+test('owners cannot create an additional venue', function () {
+    $owner = User::factory()->owner()->create();
+    $this->actingAs($owner)->get('/teams/create')->assertNotFound();
+    expect($owner->can('create', Team::class))->toBeFalse()
+        ->and(fn () => app(CreatesTeams::class)->create($owner, ['name' => 'Extra']))
+        ->toThrow(AuthorizationException::class);
+    $this->assertDatabaseCount('teams', 1);
 });

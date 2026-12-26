@@ -43,6 +43,9 @@ class User extends Authenticatable
         'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
+        'is_super_admin',
+        'is_active',
+        'must_change_password',
     ];
 
     /**
@@ -64,12 +67,31 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_super_admin' => 'boolean',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 
+    public function currentTeam()
+    {
+        return $this->belongsTo(Team::class, 'current_team_id');
+    }
+
+    public function switchTeam($team): bool
+    {
+        return false;
+    }
 
     public function team()
     {
         return $this->belongsTo(Team::class, 'current_team_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(static function () {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
+        });
     }
 }

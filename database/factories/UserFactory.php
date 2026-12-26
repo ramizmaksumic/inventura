@@ -49,6 +49,27 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function withoutTeam(): static
+    {
+        return $this->state(['current_team_id' => null]);
+    }
+
+    public function owner(): static
+    {
+        return $this->afterCreating(function (User $user) {
+            $team = Team::factory()->venue()->create(['user_id' => $user->id]);
+            $user->forceFill(['current_team_id' => $team->id])->save();
+        });
+    }
+
+    public function employeeOf(Team $team): static
+    {
+        return $this->afterCreating(function (User $user) use ($team) {
+            $team->users()->attach($user->id, ['role' => 'employee']);
+            $user->forceFill(['current_team_id' => $team->id])->save();
+        });
+    }
+
     /**
      * Indicate that the user should have a personal team.
      */

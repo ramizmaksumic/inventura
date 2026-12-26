@@ -1,34 +1,15 @@
 <?php
 
-use App\Models\User;
-use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
-use Livewire\Livewire;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Contracts\RemovesTeamMembers;
+use Tests\Support\TenantFixtures;
 
-test('team members can be removed from teams', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    $user->currentTeam->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('teamMemberIdBeingRemoved', $otherUser->id)
-        ->call('removeTeamMember');
-
-    expect($user->currentTeam->fresh()->users)->toHaveCount(0);
-});
-
-test('only team owner can remove team members', function () {
-    $user = User::factory()->withPersonalTeam()->create();
-
-    $user->currentTeam->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    $this->actingAs($otherUser);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('teamMemberIdBeingRemoved', $user->id)
-        ->call('removeTeamMember')
-        ->assertStatus(403);
-});
+test('legacy removal preserves membership for owner and non-owner requests', function (string $role) {
+    ['owner' => $owner, 'employee' => $member] = $venue = TenantFixtures::venue();
+    $team = $owner->currentTeam;
+    expect($venue[$role]->can('removeTeamMember', $team))->toBeFalse()
+        ->and(fn () => app(RemovesTeamMembers::class)->remove($venue[$role], $team, $member))
+        ->toThrow(AuthorizationException::class)
+        ->and(fn () => $team->removeUser($member))->toThrow(AuthorizationException::class);
+    $this->assertDatabaseHas('team_user', ['team_id' => $team->id, 'user_id' => $member->id]);
+})->with(['owner', 'employee']);

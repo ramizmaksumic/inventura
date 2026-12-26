@@ -1,34 +1,15 @@
 <?php
 
-use App\Models\Team;
 use App\Models\User;
-use Laravel\Jetstream\Http\Livewire\DeleteTeamForm;
-use Livewire\Livewire;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Contracts\DeletesTeams;
 
-test('teams can be deleted', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    $user->ownedTeams()->save($team = Team::factory()->make([
-        'personal_team' => false,
-    ]));
-
-    $team->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'test-role']
-    );
-
-    Livewire::test(DeleteTeamForm::class, ['team' => $team->fresh()])
-        ->call('deleteTeam');
-
-    expect($team->fresh())->toBeNull();
-    expect($otherUser->fresh()->teams)->toHaveCount(0);
-});
-
-test('personal teams cant be deleted', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    Livewire::test(DeleteTeamForm::class, ['team' => $user->currentTeam])
-        ->call('deleteTeam')
-        ->assertHasErrors(['team']);
-
-    expect($user->currentTeam->fresh())->not->toBeNull();
-});
+test('personal and regular venues cannot be deleted or purged', function (bool $personal) {
+    $owner = ($personal ? User::factory()->withPersonalTeam() : User::factory()->owner())->create();
+    $team = $owner->ownedTeams()->sole();
+    expect($owner->can('delete', $team))->toBeFalse()
+        ->and(fn () => app(DeletesTeams::class)->delete($team))->toThrow(AuthorizationException::class)
+        ->and(fn () => $team->purge())->toThrow(AuthorizationException::class)
+        ->and(fn () => $team->delete())->toThrow(AuthorizationException::class);
+    $this->assertDatabaseHas('teams', ['id' => $team->id]);
+})->with([true, false]);

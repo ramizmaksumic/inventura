@@ -1,49 +1,35 @@
 <?php
 
+use App\Http\Middleware\RequireTenant;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Products\Index;
 use App\Livewire\Inventory\Create;
 use App\Livewire\Inventory\Dashboard;
 use App\Livewire\Inventory\Date;
 use App\Livewire\Inventory\Show;
+use Laravel\Jetstream\Http\Controllers\Livewire\UserProfileController;
+
+Route::get('/user/profile', [UserProfileController::class, 'show'])
+    ->middleware(['auth', config('jetstream.auth_session')])
+    ->name('profile.show');
 
 Route::get('/', function () {
     return view('landing');
 })->name('landing');
 
-Route::middleware([
-    'auth:sanctum',
-    config('jetstream.auth_session'),
-    'verified',
-])->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-});
+require __DIR__.'/access.php';
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', RequireTenant::class])->group(function () {
 
     Route::get('/products', Index::class)
         ->name('products.index');
-});
-
-Route::middleware(['auth'])->group(function () {
 
     Route::get('/inventories/create', Create::class)
         ->name('inventories.create');
-});
-
-Route::middleware(['auth'])->group(function () {
 
     Route::get('/inventory', Dashboard::class)
         ->name('inventory.dashboard');
-});
-
-Route::middleware(['auth'])->group(function () {
     Route::get('/inventories/date', Date::class)->name('inventories.date');
-});
-
-Route::middleware(['auth'])->group(function () {
     Route::get('/inventory/{inventory}', Show::class)
         ->name('inventory.show');
 });

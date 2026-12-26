@@ -33,11 +33,11 @@
                 @livewire('profile.logout-other-browser-sessions-form')
             </div>
 
-            @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
+            @php($venue = auth()->user()->ownedTeams()->first())
+            @if ($venue && auth()->user()->can('update', $venue))
                 <x-section-border />
-
-                <div class="mt-10 sm:mt-0">
-                    @livewire('profile.delete-user-form')
+                <div id="objekat" class="mt-10 sm:mt-0">
+                    @livewire('teams.update-team-name-form', ['team' => $venue])
                 </div>
             @endif
         </div>

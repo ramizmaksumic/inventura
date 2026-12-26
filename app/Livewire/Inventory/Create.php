@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Inventory;
 
-use Livewire\Component;
-use App\Models\Product;
+use App\Actions\Inventory\SaveInventory;
+use App\Livewire\Concerns\EnforcesTenantAccess;
 use App\Models\Inventory;
-use App\Models\InventoryItem;
+use App\Models\Product;
+use Livewire\Component;
 
 class Create extends Component
 {
+    use EnforcesTenantAccess;
+
     public $products = [];
     public $quantities = [];
     public $volumes = [];
@@ -19,17 +22,18 @@ class Create extends Component
 
     public function mount()
     {
-        $teamId = auth()->user()->currentTeam->id;
+        $this->authorizeTenant('create', Inventory::class);
 
+        $teamId = $this->tenantTeamId();
+
+        // Catalogue data only: purchase_price/sell_price are never needed
+        // on this screen and must not enter the Livewire snapshot (visible
+        // via page source / network tab regardless of what Blade prints).
         $this->products = Product::where('team_id', $teamId)
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'team_id', 'name', 'unit_type', 'category']);
 
-        // uzmi sve kategorije
-        $this->categories = Product::where('team_id', $teamId)
-            ->select('category')
-            ->distinct()
-            ->pluck('category');
+        $this->categories = $this->products->pluck('category')->unique()->values();
 
         foreach ($this->products as $product) {
 
@@ -58,73 +62,14 @@ class Create extends Component
 
     public function save()
     {
-        $teamId = auth()->user()->currentTeam->id;
+        $this->authorizeTenant('create', Inventory::class);
 
-        $lastInventory = Inventory::where('team_id', $teamId)
-            ->latest()
-            ->first();
-
-        $inventory = Inventory::create([
-            'team_id' => $teamId,
-            'inventory_date' => now()->toDateString(),
-            'created_by' => auth()->id(),
-        ]);
-
-        foreach ($this->products as $product) {
-
-            $quantity = $this->quantities[$product->id] ?? null;
-            $volume = $this->volumes[$product->id] ?? null;
-
-            // default prethodne vrijednosti
-            $previousQuantity = 0;
-            $previousVolume = 0;
-
-            if ($lastInventory) {
-
-                $lastItem = InventoryItem::where('inventory_id', $lastInventory->id)
-                    ->where('product_id', $product->id)
-                    ->first();
-
-                if ($lastItem) {
-                    $previousQuantity = $lastItem->quantity ?? 0;
-                    $previousVolume = $lastItem->volume ?? 0;
-                }
-            }
-
-            $difference = null;
-            $volumeDifference = null;
-
-            if ($product->unit_type === 'piece') {
-
-                if ($quantity === null) {
-                    $quantity = $previousQuantity;
-                }
-
-                $difference = $previousQuantity - $quantity;
-            }
-
-            if ($product->unit_type === 'liter') {
-
-                if ($volume === null) {
-                    $volume = $previousVolume;
-                }
-
-                $volumeDifference = $previousVolume - $volume;
-            }
-
-            InventoryItem::create([
-                'inventory_id' => $inventory->id,
-                'product_id' => $product->id,
-
-                'quantity' => $quantity,
-                'previous_quantity' => $previousQuantity,
-                'difference' => $difference,
-
-                'volume' => $volume,
-                'previous_volume' => $previousVolume,
-                'volume_difference' => $volumeDifference,
-            ]);
-        }
+        $inventory = app(SaveInventory::class)->execute(
+            auth()->user(),
+            $this->tenantTeamId(),
+            $this->quantities,
+            $this->volumes,
+        );
 
         session()->flash('message', 'Inventura sačuvana.');
 
@@ -134,6 +79,10 @@ class Create extends Component
     public function increase($productId)
     {
         $product = $this->products->find($productId);
+
+        if (! $product) {
+            return;
+        }
 
         if ($product->unit_type === 'piece') {
 
@@ -150,6 +99,10 @@ class Create extends Component
     public function decrease($productId)
     {
         $product = $this->products->find($productId);
+
+        if (! $product) {
+            return;
+        }
 
         if ($product->unit_type === 'piece') {
 

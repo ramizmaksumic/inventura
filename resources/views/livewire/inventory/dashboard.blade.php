@@ -1,4 +1,5 @@
 <div class="max-w-6xl mx-auto py-10">
+    @if($canViewFinancials)
     <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
 
         <div class="bg-blue-100 p-6 rounded-xl shadow">
@@ -39,6 +40,25 @@
         </div>
 
     </div>
+    @else
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+
+        <div class="bg-blue-100 p-6 rounded-xl shadow">
+            <p class="text-sm text-gray-500">Ukupno artikala</p>
+            <h2 class="text-2xl font-semibold mt-2">
+                {{ $productsCount }}
+            </h2>
+        </div>
+
+        <div class="bg-gray-100 p-6 rounded-xl shadow flex items-center">
+            <p class="text-sm text-gray-500">
+                Finansijski rezultat inventure čeka definisanje metodologije obračuna (Phase 05).
+                Nabavna cijena i vrijednost lagera dostupne su samo vlasniku objekta.
+            </p>
+        </div>
+
+    </div>
+    @endif
 
     <div class="flex justify-between items-center mb-6">
 
@@ -62,8 +82,10 @@
                     <th>Prethodno stanje</th>
                     <th>Trenutno stanje</th>
                     <th>Razlika</th>
+                    @if($canViewFinancials)
                     <th>Cijena</th>
                     <th>Vrijednost</th>
+                    @endif
                 </tr>
             </thead>
 
@@ -81,7 +103,7 @@
                 $difference = $today - $yesterday;
                 }
 
-                $value = -($difference * $product->purchase_price);
+                $value = $canViewFinancials ? -($difference * $product->purchase_price) : null;
                 @endphp
 
                 <tr class="border-b hover:bg-gray-50 hover:shadow-xl">
@@ -110,6 +132,7 @@
                         {{ $difference ?? '--' }}
                     </td>
 
+                    @if($canViewFinancials)
                     <td>
                         {{ number_format($product->purchase_price, 2) }}
                     </td>
@@ -127,6 +150,7 @@
                         {{ number_format($value, 2) }} KM
                         @endif
                     </td>
+                    @endif
 
                 </tr>
 

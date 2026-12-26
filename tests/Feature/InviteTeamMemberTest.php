@@ -1,48 +1,24 @@
 <?php
 
-use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Jetstream\Contracts\InvitesTeamMembers;
 use Laravel\Jetstream\Features;
-use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
-use Laravel\Jetstream\Mail\TeamInvitation;
-use Livewire\Livewire;
+use Tests\Support\TenantFixtures;
 
-test('team members can be invited to team', function () {
+test('owners cannot invite members', function () {
     Mail::fake();
+    $owner = TenantFixtures::venue()['owner'];
+    expect(Features::sendsTeamInvitations())->toBeFalse()
+        ->and(fn () => app(InvitesTeamMembers::class)->invite($owner, $owner->currentTeam, 'invite@example.test', 'admin'))
+        ->toThrow(AuthorizationException::class);
+    Mail::assertNothingSent();
+    $this->assertDatabaseCount('team_invitations', 0);
+});
 
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('addTeamMemberForm', [
-            'email' => 'test@example.com',
-            'role' => 'admin',
-        ])->call('addTeamMember');
-
-    Mail::assertSent(TeamInvitation::class);
-
-    expect($user->currentTeam->fresh()->teamInvitations)->toHaveCount(1);
-})->skip(function () {
-    return ! Features::sendsTeamInvitations();
-}, 'Team invitations not enabled.');
-
-test('team member invitations can be cancelled', function () {
-    Mail::fake();
-
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    // Add the team member...
-    $component = Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->set('addTeamMemberForm', [
-            'email' => 'test@example.com',
-            'role' => 'admin',
-        ])->call('addTeamMember');
-
-    $invitationId = $user->currentTeam->fresh()->teamInvitations->first()->id;
-
-    // Cancel the team invitation...
-    $component->call('cancelTeamInvitation', $invitationId);
-
-    expect($user->currentTeam->fresh()->teamInvitations)->toHaveCount(0);
-})->skip(function () {
-    return ! Features::sendsTeamInvitations();
-}, 'Team invitations not enabled.');
+test('the legacy cancellation endpoint cannot remove existing invitations', function () {
+    $owner = TenantFixtures::venue()['owner'];
+    $invite = $owner->currentTeam->teamInvitations()->create(['email' => 'invite@example.test']);
+    $this->actingAs($owner)->delete('/team-invitations/'.$invite->id)->assertNotFound();
+    $this->assertDatabaseHas('team_invitations', ['id' => $invite->id]);
+});

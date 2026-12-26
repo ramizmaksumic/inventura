@@ -2,14 +2,15 @@
 
 namespace App\Livewire\Products;
 
-use Livewire\Component;
+use App\Livewire\Concerns\EnforcesTenantAccess;
 use App\Models\Product;
+use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use EnforcesTenantAccess, WithPagination;
 
-    use WithPagination;
     public $unit_type = 'piece';
 
     public $package_volume;
@@ -29,6 +30,8 @@ class Index extends Component
 
     public function save()
     {
+        $this->authorizeTenant('create', Product::class);
+
         $this->validate([
             'name' => 'required'
         ]);
@@ -40,7 +43,7 @@ class Index extends Component
         }
 
         Product::create([
-            'team_id' => auth()->user()->currentTeam->id,
+            'team_id' => $this->tenantTeamId(),
             'name' => $this->name,
 
             'unit_type' => $this->unit_type,
@@ -68,18 +71,25 @@ class Index extends Component
 
     public function render()
     {
-        $products = Product::where(
-            'team_id',
-            auth()->user()->currentTeam->id
-        )
+        $this->authorizeTenant('viewAny', Product::class);
+
+        $canViewPurchasePrice = $this->isOwner();
+
+        $columns = $canViewPurchasePrice
+            ? ['id', 'team_id', 'name', 'unit_type', 'category', 'doses_per_package', 'purchase_price', 'sell_price']
+            : ['id', 'team_id', 'name', 'unit_type', 'category', 'doses_per_package', 'sell_price'];
+
+        $products = Product::where('team_id', $this->tenantTeamId())
             ->when($this->search, function ($query) {
                 $query->where('name', 'like', "%{$this->search}%");
             })
             ->orderBy('name')
-            ->paginate(20);
+            ->paginate(20, $columns);
 
         return view('livewire.products.index', [
-            'products' => $products
-        ])->layout('layouts.admin');;
+            'products' => $products,
+            'canViewPurchasePrice' => $canViewPurchasePrice,
+            'canManageProducts' => $this->isOwner(),
+        ])->layout('layouts.admin');
     }
 }

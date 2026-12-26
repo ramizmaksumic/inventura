@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Inventory;
 
-use Livewire\Component;
-use App\Models\Product;
+use App\Livewire\Concerns\EnforcesTenantAccess;
 use App\Models\Inventory;
 use App\Models\InventoryItem;
+use App\Models\Product;
+use Livewire\Component;
 
 class Dashboard extends Component
 {
+    use EnforcesTenantAccess;
+
     public $products;
     public $todayInventory;
     public $previousInventory;
@@ -23,20 +26,40 @@ class Dashboard extends Component
     public $todayItems = [];
     public $yesterdayItems = [];
 
+    /**
+     * Whether purchase-price figures and the still-unverified "sold
+     * today"/"shortage" estimates may be shown. False for Employee:
+     * "Pregled vrijednosti zaliha" is Owner-only per
+     * PROJECT_SPECIFICATION.md 4.4, and the sales/shortage formulas below
+     * are known-unreliable (see docs/analiza.md F-01/F-02) so they must
+     * not be presented to Employee as a financial result.
+     */
+    public $canViewFinancials = true;
+
     public function mount()
     {
-        $teamId = auth()->user()->currentTeam->id;
+        $this->authorizeTenant('viewAny', Product::class);
+
+        $this->canViewFinancials = $this->isOwner();
+
+        $teamId = $this->tenantTeamId();
+
+        $columns = $this->canViewFinancials
+            ? ['id', 'team_id', 'name', 'unit_type', 'purchase_price', 'sell_price']
+            : ['id', 'team_id', 'name', 'unit_type'];
 
         // broj proizvoda
         $this->productsCount = Product::where('team_id', $teamId)->count();
 
-        // ukupna vrijednost artikala
-        $this->totalValue = Product::where('team_id', $teamId)->sum('sell_price');
+        // ukupna vrijednost artikala (samo kad su finansijski podaci dozvoljeni)
+        $this->totalValue = $this->canViewFinancials
+            ? Product::where('team_id', $teamId)->sum('sell_price')
+            : null;
 
-        // svi proizvodi
+        // svi proizvodi — bez nabavne cijene u koloni/snapshotu kad nije dozvoljeno
         $this->products = Product::where('team_id', $teamId)
             ->orderBy('name')
-            ->get();
+            ->get($columns);
 
         // zadnje dvije inventure
         $inventories = Inventory::where('team_id', $teamId)
@@ -91,7 +114,7 @@ class Dashboard extends Component
 
     public function calculateDashboardStats()
     {
-        if (!$this->todayInventory || !$this->previousInventory) {
+        if (!$this->canViewFinancials || !$this->todayInventory || !$this->previousInventory) {
             return;
         }
 

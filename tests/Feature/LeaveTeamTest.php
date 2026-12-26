@@ -1,30 +1,14 @@
 <?php
 
-use App\Models\User;
-use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
-use Livewire\Livewire;
+use Illuminate\Auth\Access\AuthorizationException;
+use Laravel\Jetstream\Contracts\RemovesTeamMembers;
+use Tests\Support\TenantFixtures;
 
-test('users can leave teams', function () {
-    $user = User::factory()->withPersonalTeam()->create();
-
-    $user->currentTeam->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    $this->actingAs($otherUser);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->call('leaveTeam');
-
-    expect($user->currentTeam->fresh()->users)->toHaveCount(0);
-});
-
-test('team owners cant leave their own team', function () {
-    $this->actingAs($user = User::factory()->withPersonalTeam()->create());
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentTeam])
-        ->call('leaveTeam')
-        ->assertHasErrors(['team']);
-
-    expect($user->currentTeam->fresh())->not->toBeNull();
-});
+test('neither owner nor employee can leave a venue', function (string $role) {
+    $venue = TenantFixtures::venue();
+    $actor = $venue[$role];
+    expect(fn () => app(RemovesTeamMembers::class)->remove($actor, $actor->currentTeam, $actor))
+        ->toThrow(AuthorizationException::class);
+    $this->assertDatabaseCount('team_user', 1);
+    expect($actor->fresh()->current_team_id)->toBe($actor->current_team_id);
+})->with(['owner', 'employee']);

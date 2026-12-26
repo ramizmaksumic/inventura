@@ -31,13 +31,9 @@
 
                 <a href="{{ route('login') }}"
                     class="text-gray-600 hover:text-gray-900 font-medium">
-                    Login
+                    Prijava
                 </a>
 
-                <a href="{{ route('register') }}"
-                    class="bg-red-600 text-white px-5 py-2.5 rounded-xl hover:bg-red-700 transition font-medium shadow-sm">
-                    Register
-                </a>
 
             </div>
 
@@ -71,14 +67,10 @@
 
                 <div class="flex gap-4">
 
-                    <a href="{{ route('register') }}"
-                        class="bg-red-600 text-white px-7 py-3 rounded-xl hover:bg-red-700 transition shadow-md font-medium">
-                        Počnite
-                    </a>
 
                     <a href="{{ route('login') }}"
                         class="border border-gray-300 px-7 py-3 rounded-xl hover:bg-gray-100 transition font-medium">
-                        Login
+                        Prijava
                     </a>
 
                 </div>
@@ -238,15 +230,15 @@
                 </h2>
 
                 <p class="text-gray-600 mb-8 leading-relaxed">
-                    Registrujte se, dodajte svoje artikle i počnite voditi
+                    Prijavite se, dodajte svoje artikle i počnite voditi
                     dnevne inventure. Aplikacija automatski prati razlike
                     između stanja i pomaže vam da imate potpunu kontrolu
                     nad zalihama.
                 </p>
 
-                <a href="{{ route('register') }}"
+                <a href="{{ route('login') }}"
                     class="bg-red-600 text-white px-7 py-3 rounded-xl hover:bg-red-700 transition shadow-md font-medium">
-                    Počnite
+                    Prijavite se
                 </a>
 
             </div>
@@ -315,9 +307,9 @@
                         <li>✓ izvještaji</li>
                     </ul>
 
-                    <a href="{{ route('register') }}"
+                    <a href="{{ route('login') }}"
                         class="block text-center border border-gray-300 py-3 rounded-lg hover:bg-gray-100">
-                        Počnite
+                        Prijavite se
                     </a>
 
                 </div>
@@ -342,9 +334,9 @@
                         <li>✓ napredni izvještaji</li>
                     </ul>
 
-                    <a href="{{ route('register') }}"
+                    <a href="{{ route('login') }}"
                         class="block text-center bg-red-600 text-white py-3 rounded-lg hover:bg-red-700">
-                        Počnite
+                        Prijavite se
                     </a>
 
                 </div>
@@ -368,10 +360,6 @@
                         <li>✓ custom izvještaji</li>
                     </ul>
 
-                    <a href="#"
-                        class="block text-center border border-gray-300 py-3 rounded-lg hover:bg-gray-100">
-                        Kontakt
-                    </a>
 
                 </div>
 
@@ -398,9 +386,9 @@
                 Inventuru za jednostavno upravljanje zalihama.
             </p>
 
-            <a href="{{ route('register') }}"
+            <a href="{{ route('login') }}"
                 class="bg-red-600 text-white px-8 py-3 rounded-xl hover:bg-red-700 transition shadow-md font-medium">
-                Kreiraj račun
+                Prijavite se
             </a>
 
         </div>
@@ -489,7 +477,7 @@
                         x-collapse
                         class="px-6 pb-6 text-gray-600">
 
-                        Registracija traje manje od minute. Nakon toga možete odmah
+                        Nakon aktivacije računa prijavite se. Tada možete
                         dodati artikle i početi voditi inventuru.
 
                     </div>

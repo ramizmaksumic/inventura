@@ -20,7 +20,7 @@
 
             <div class="text-xl font-bold mb-10 text-center">
                 <img src="{{ auth()->user()->profile_photo_path ?? asset('images/logo.png') }}" alt="Logo">
-                <small class="font-normal text-gray-500">{{ auth()->user()->currentTeam->name ?? 'Tim nije imenovan' }}</small>
+                <small class="font-normal text-gray-500">{{ auth()->user()->currentTeam->name ?? 'Objekat nije imenovan' }}</small>
             </div>
 
             <nav class="space-y-2">
@@ -77,6 +77,7 @@
 
             <div class="mt-auto text-sm text-gray-400">
                 Trenutno ste prijavljeni kao {{ auth()->user()->name }}
+                <a class="block" href="{{ route('profile.show') }}">Profil</a>
                 <form action="/logout" method="POST">
                     @csrf
                     <button type="submit" class="text-red-500 hover:text-red-700">

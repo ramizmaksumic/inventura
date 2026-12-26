@@ -50,6 +50,7 @@
 
     </div>
 
+    @if($canManageProducts)
     <div class="bg-white p-6 rounded shadow mb-8">
 
         <h2 class="font-semibold mb-4">
@@ -123,6 +124,7 @@
         </button>
 
     </div>
+    @endif
 
     <div class="bg-white p-6 rounded shadow">
 
@@ -138,7 +140,9 @@
                     <th class="text-left">Kategorija</th>
                     <th class="text-left">Jedinica</th>
                     <th class="text-left">Doze</th>
+                    @if($canViewPurchasePrice)
                     <th class="text-left">Nabavna</th>
+                    @endif
                     <th class="text-left">Prodajna</th>
                 </tr>
             </thead>
@@ -163,9 +167,11 @@
                         {{ $product->doses_per_package }}
                     </td>
 
+                    @if($canViewPurchasePrice)
                     <td>
                         {{ $product->purchase_price }}
                     </td>
+                    @endif
 
                     <td>
                         {{ $product->sell_price }}
