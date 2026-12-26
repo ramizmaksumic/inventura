@@ -7,7 +7,7 @@ Ovo je kratki operativni dokument koji se ažurira nakon svake završene podfaze
 
 ## Trenutna faza i podfaza
 
-**Phase 01 — Tenant Architecture & Security je tehnički završena (01.1–01.7) i spremna za Git commit.** Podfaza **01.7 — Završna verifikacija i Final Cleanup & Closure** izvršena je u cijelosti 26.12.2026. i dokumentovana u `docs/phases/PHASE_01_7_VERIFICATION.md` (§1–§15 prvobitna verifikacija, §16 izvršene korekcije). Nema P0/P1 nalaza. Obje predložene P2 korekcije su izvršene uz prethodni backup i odobrenje vlasnika projekta — vidi "Otvoreni sigurnosni rizici" ispod za ono što i dalje ostaje otvoreno (nepromijenjeno, namjerno odgođeno). Prvi Git commit za cjelokupan Phase 01 rad čeka samo eksplicitno odobrenje za sam čin commit-a — sadržaj je spreman.
+**Phase 01 — Tenant Architecture & Security je tehnički završena (01.1–01.7) i commitovana.** Podfaza **01.7 — Završna verifikacija i Final Cleanup & Closure** izvršena je u cijelosti 26.12.2026. i dokumentovana u `docs/phases/PHASE_01_7_VERIFICATION.md` (§1–§15 prvobitna verifikacija, §16 izvršene korekcije). Nema P0/P1 nalaza. Obje predložene P2 korekcije su izvršene uz prethodni backup i odobrenje vlasnika projekta — vidi "Otvoreni sigurnosni rizici" ispod za ono što i dalje ostaje otvoreno (nepromijenjeno, namjerno odgođeno). **Prvi stvarni Git commit za cjelokupan Phase 00/01 rad izvršen je 26.12.2026.** (`7ec04f69afcc6d4e630ca143df39d79050942f73`, 109 fajlova, lokalno na `main`, **nije pushovan**).
 
 **Sljedeća planirana faza: Phase 01.8 — Design System & Application Layout** (umetnuta u roadmap 26.12.2026., vidi `DECISION_LOG.md` D-016) — isključivo vizuelni sloj prije Phase 02. Implementacija nije započeta.
 
@@ -96,7 +96,7 @@ Nema. Nijedna eksterna integracija (plaćanje, email provider, itd.) nije uveden
 
 ## Sljedeći konkretni zadatak
 
-Phase 01 tehnički završena, sadržaj spreman za Git commit — čeka se eksplicitno odobrenje vlasnika projekta za sam čin commit-a (vidi predloženu poruku u `docs/phases/PHASE_01_7_VERIFICATION.md` §15). Nakon commit-a: **Phase 01.8.1 — Vizuelni identitet i inspiracija** (vidi `PROJECT_ROADMAP.md`, `DECISION_LOG.md` D-016).
+Commit je izvršen (vidi "Git stanje" ispod). Sljedeći zadatak: **Phase 01.8.1 — Vizuelni identitet i inspiracija** (vidi `PROJECT_ROADMAP.md`, `DECISION_LOG.md` D-016) — nije započet u ovoj sesiji, kako je i eksplicitno traženo.
 
 ## Reference na relevantne izvještaje
 
@@ -107,4 +107,11 @@ Phase 01 tehnički završena, sadržaj spreman za Git commit — čeka se ekspli
 
 ## Git stanje
 
-**Nijedan commit nije napravljen za Phase 00/01 rad** — repozitorij i dalje ima samo "First commit" kao jedini commit. Veliki broj izmijenjenih i untracked fajlova (app/Tenancy, app/Policies, migracije, testovi, dokumentacija) je spreman za commit, potvrđeno čistim `git diff --check` i pregledanim `git status` u 01.7 — commit je eksplicitno odgođen do odobrenja (vidi `AGENTS.md` §7 i standardni workflow §8 korak 10). Ne commitovati bez tog odobrenja.
+**Commit izvršen 26.12.2026.**, nakon eksplicitnog odobrenja vlasnika projekta i šest pred-commit provjera (git status, git diff --check, potvrda izvršenih korekcija, potvrda 0 neuspjelih testova, potvrda PROJECT_STATUS.md/PROJECT_ROADMAP.md sadržaja, provjera da commit ne sadrži .env/kredencijale/SQL backupe/privremene skripte):
+
+- Hash: `7ec04f69afcc6d4e630ca143df39d79050942f73`
+- Poruka: "Implement tenant architecture, role-based access control and historical data protection"
+- 109 fajlova (6392 insertions, 970 deletions)
+- Grana `main`, lokalno ispred `origin/main` za 1 commit — **nije pushovan** (nije traženo).
+
+Radno stablo je čisto (`nothing to commit, working tree clean`) neposredno nakon commit-a.
