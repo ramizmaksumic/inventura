@@ -39,7 +39,14 @@ it('rejects a stale dashboard after the account loses access and never leaks a p
 
     $venue['owner']->forceFill(['is_active' => false])->save();
 
-    $dashboard->call('calculateDashboardStats')->assertForbidden();
+    // Phase 01.8.8.1 removed the old per-product calculateDashboardStats()
+    // public method along with the rest of the difference-based figures it
+    // computed (see app/Livewire/Inventory/Dashboard.php). Livewire's own
+    // built-in '$refresh' action still forces the exact same hydrate cycle
+    // (EnforcesTenantAccess::bootEnforcesTenantAccess runs on every
+    // hydrate, not just on a named method call) without depending on any
+    // app-specific public method existing on the component.
+    $dashboard->call('$refresh')->assertForbidden();
 });
 
 it('never displays an inventory item whose product was moved to a different venue than its inventory', function () {

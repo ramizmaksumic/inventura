@@ -4,53 +4,55 @@
             <x-authentication-card-logo />
         </x-slot>
 
+        <h1 class="font-ui text-section-title font-semibold text-ink">Dvofaktorska provjera</h1>
+
         <div x-data="{ recovery: false }">
-            <div class="mb-4 text-sm text-gray-600" x-show="! recovery">
-                {{ __('Please confirm access to your account by entering the authentication code provided by your authenticator application.') }}
-            </div>
+            <p class="mt-2 font-ui text-body text-muted" x-show="! recovery">
+                Potvrdite pristup svom računu unosom koda iz vaše aplikacije za autentifikaciju.
+            </p>
 
-            <div class="mb-4 text-sm text-gray-600" x-cloak x-show="recovery">
-                {{ __('Please confirm access to your account by entering one of your emergency recovery codes.') }}
-            </div>
+            <p class="mt-2 font-ui text-body text-muted" x-cloak x-show="recovery">
+                Potvrdite pristup svom računu unosom jednog od svojih rezervnih kodova za oporavak.
+            </p>
 
-            <x-validation-errors class="mb-4" />
+            <x-validation-errors class="mt-4" />
 
-            <form method="POST" action="{{ route('two-factor.login') }}">
+            <form method="POST" action="{{ route('two-factor.login') }}" class="mt-6">
                 @csrf
 
-                <div class="mt-4" x-show="! recovery">
-                    <x-label for="code" value="{{ __('Code') }}" />
-                    <x-input id="code" class="block mt-1 w-full" type="text" inputmode="numeric" name="code" autofocus x-ref="code" autocomplete="one-time-code" />
+                <div x-show="! recovery">
+                    <x-label for="code" value="Kod" />
+                    <x-input id="code" class="mt-1.5" type="text" inputmode="numeric" name="code" autofocus x-ref="code" autocomplete="one-time-code" />
+                    <x-input-error for="code" class="mt-1.5" />
                 </div>
 
-                <div class="mt-4" x-cloak x-show="recovery">
-                    <x-label for="recovery_code" value="{{ __('Recovery Code') }}" />
-                    <x-input id="recovery_code" class="block mt-1 w-full" type="text" name="recovery_code" x-ref="recovery_code" autocomplete="one-time-code" />
+                <div x-cloak x-show="recovery">
+                    <x-label for="recovery_code" value="Kod za oporavak" />
+                    <x-input id="recovery_code" class="mt-1.5" type="text" name="recovery_code" x-ref="recovery_code" autocomplete="one-time-code" />
+                    <x-input-error for="recovery_code" class="mt-1.5" />
                 </div>
 
-                <div class="flex items-center justify-end mt-4">
-                    <button type="button" class="text-sm text-gray-600 hover:text-gray-900 underline cursor-pointer"
+                <div class="mt-4 flex items-center justify-between gap-4">
+                    <button type="button" class="font-ui text-caption font-medium text-primary hover:underline"
                                     x-show="! recovery"
                                     x-on:click="
                                         recovery = true;
                                         $nextTick(() => { $refs.recovery_code.focus() })
                                     ">
-                        {{ __('Use a recovery code') }}
+                        Koristi kod za oporavak
                     </button>
 
-                    <button type="button" class="text-sm text-gray-600 hover:text-gray-900 underline cursor-pointer"
+                    <button type="button" class="font-ui text-caption font-medium text-primary hover:underline"
                                     x-cloak
                                     x-show="recovery"
                                     x-on:click="
                                         recovery = false;
                                         $nextTick(() => { $refs.code.focus() })
                                     ">
-                        {{ __('Use an authentication code') }}
+                        Koristi autentifikacijski kod
                     </button>
 
-                    <x-button class="ms-4">
-                        {{ __('Log in') }}
-                    </x-button>
+                    <x-button>Prijava</x-button>
                 </div>
             </form>
         </div>

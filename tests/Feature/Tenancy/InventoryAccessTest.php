@@ -123,53 +123,72 @@ it('returns 404 for another venue inventory and never reveals it exists', functi
     $this->get(route('inventory.show', $foreignInventory))->assertNotFound();
 })->with(['owner', 'employee']);
 
-it('scopes the dashboard to the authenticated venue and never includes a foreign product', function () {
+it('scopes the dashboard counts to the authenticated venue and never includes a foreign product or inventory', function () {
     [$mine, $other] = TenantFixtures::independentVenues();
     Product::create(['team_id' => $mine['owner']->currentTeam->id, 'name' => 'MyDrink']);
     Product::create(['team_id' => $other['owner']->currentTeam->id, 'name' => 'ForeignDrink']);
+    $myInventory = Inventory::create(['team_id' => $mine['owner']->currentTeam->id, 'inventory_date' => '2026-01-10', 'created_by' => $mine['owner']->id]);
+    Inventory::create(['team_id' => $other['owner']->currentTeam->id, 'inventory_date' => '2026-01-11', 'created_by' => $other['owner']->id]);
 
+    // Phase 01.8.8.1 dropped the dashboard's per-product table (see
+    // docs/phases/PHASE_01_8_8_1_DASHBOARD_REPORT.md §5) — tenant
+    // isolation is now asserted against the counts/recent-inventories list
+    // it replaced, not against a product name appearing in a removed table.
     $this->actingAs($mine['owner']);
-    Livewire::test(Dashboard::class)->assertSee('MyDrink')->assertDontSee('ForeignDrink');
+    $component = Livewire::test(Dashboard::class);
+
+    expect($component->get('productsCount'))->toBe(1)
+        ->and($component->get('inventoriesCount'))->toBe(1)
+        ->and($component->get('recentInventories')->pluck('id')->all())->toBe([$myInventory->id]);
+    $component->assertDontSee('ForeignDrink');
 });
 
-it('hides stock valuation, shortage and the sold-today estimate from employee on the dashboard', function () {
+it('hides the stock valuation figure from employee on the dashboard', function () {
     [$venue] = TenantFixtures::independentVenues();
-    Product::create([
+    $product = Product::create([
         'team_id' => $venue['owner']->currentTeam->id,
         'name' => 'CostlyDrink',
         'unit_type' => 'piece',
         'purchase_price' => 42.42,
         'sell_price' => 9.99,
     ]);
+    $inventory = Inventory::create(['team_id' => $venue['owner']->currentTeam->id, 'inventory_date' => now(), 'created_by' => $venue['owner']->id]);
+    InventoryItem::create(['inventory_id' => $inventory->id, 'product_id' => $product->id, 'quantity' => 1, 'previous_quantity' => 0, 'difference' => -1]);
 
     $this->actingAs($venue['employee']);
     $component = Livewire::test(Dashboard::class);
-    $component->assertDontSee('42.42');
+    $component->assertDontSee('42.42')->assertDontSee('Vrijednost zaliha');
 
-    expect($component->get('canViewFinancials'))->toBeFalse()
-        ->and($component->get('stockValue'))->toBe(0)
-        ->and($component->get('todayShortage'))->toBe(0)
-        ->and($component->get('totalValue'))->toBeNull();
+    expect($component->get('canViewStockValue'))->toBeFalse()
+        ->and($component->get('stockValue'))->toBeNull();
 
     $snapshot = json_encode($component->snapshot);
     expect($snapshot)->not->toContain('42.42')->and($snapshot)->not->toContain('purchase_price');
 });
 
-it('still shows stock valuation to the owner on the dashboard', function () {
+it('shows a correctly computed stock valuation to the owner on the dashboard, even on the venue\'s very first inventory', function () {
     [$venue] = TenantFixtures::independentVenues();
-    Product::create([
+    $product = Product::create([
         'team_id' => $venue['owner']->currentTeam->id,
         'name' => 'CostlyDrink',
         'unit_type' => 'piece',
         'purchase_price' => 42.42,
     ]);
+    // Deliberately only ONE inventory — Phase 00 audit finding F-10 was
+    // that the old dashboard wrongly showed 0 KM here because its stock
+    // value calculation was gated behind having a *previous* inventory to
+    // compare against. The new calculation does not depend on that at all.
+    $inventory = Inventory::create(['team_id' => $venue['owner']->currentTeam->id, 'inventory_date' => now(), 'created_by' => $venue['owner']->id]);
+    InventoryItem::create(['inventory_id' => $inventory->id, 'product_id' => $product->id, 'quantity' => 2, 'previous_quantity' => 0, 'difference' => -2]);
 
     $this->actingAs($venue['owner']);
     $component = Livewire::test(Dashboard::class);
-    expect($component->get('canViewFinancials'))->toBeTrue();
+    expect($component->get('canViewStockValue'))->toBeTrue()
+        ->and($component->get('stockValue'))->toBe(84.84);
+    $component->assertSee('Vrijednost zaliha')->assertSee('84.84 KM');
 });
 
-it('hides purchase price and stock value from employee on a single inventory, but keeps it for owner', function () {
+it('hides purchase price from employee on a single inventory, and no longer shows the today\'s-price-based value to anyone', function () {
     [$venue] = TenantFixtures::independentVenues();
     $product = Product::create([
         'team_id' => $venue['owner']->currentTeam->id,
@@ -187,11 +206,16 @@ it('hides purchase price and stock value from employee on a single inventory, bu
     $employeeSnapshot = json_encode($employeeView->snapshot);
     expect($employeeSnapshot)->not->toContain('17.5')->and($employeeSnapshot)->not->toContain('purchase_price');
 
+    // Phase 01.8.8.4: the "Vrijednost" figure (quantity x *today's*
+    // purchase_price presented as if it were this historical inventory's
+    // value) was removed for every role — see
+    // docs/phases/PHASE_01_8_8_4_INVENTORY_HISTORY_REPORT.md §4 /
+    // DECISION_LOG.md D-033. It was never a reliable number to begin with
+    // (no historical price snapshot exists), so the fix is to stop
+    // presenting it, not to extend it to a role that previously lacked it.
     $this->actingAs($venue['owner']);
     $ownerView = Livewire::test(Show::class, ['inventory' => $inventory]);
-    // 2 x 17.5 purchase price = 35.00 KM, the computed stock valuation the
-    // template prints (the raw unit price is never echoed on its own).
-    $ownerView->assertSee('35.00');
+    $ownerView->assertDontSee('35.00')->assertDontSee('17.5');
     expect($ownerView->get('canViewStockValuation'))->toBeTrue();
 });
 

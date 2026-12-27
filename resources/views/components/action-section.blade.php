@@ -1,12 +1,15 @@
-<div {{ $attributes->merge(['class' => 'md:grid md:grid-cols-3 md:gap-6']) }}>
-    <x-section-title>
-        <x-slot name="title">{{ $title }}</x-slot>
-        <x-slot name="description">{{ $description }}</x-slot>
-    </x-section-title>
+{{--
+    Phase 01.8.8.5: a single Design System card (was: a borderless two-column
+    Jetstream grid), same `title`/`description`/`content` slots as before —
+    call sites (profile/two-factor-authentication-form.blade.php,
+    profile/logout-other-browser-sessions-form.blade.php) need no changes.
+--}}
+<x-ui.data.card :padded="false" {{ $attributes }}>
+    <div class="p-6">
+        <x-ui.layout.section-header :title="$title" :description="$description ?? null" />
 
-    <div class="mt-5 md:mt-0 md:col-span-2">
-        <div class="px-4 py-5 sm:p-6 bg-white shadow sm:rounded-lg">
+        <div class="mt-6">
             {{ $content }}
         </div>
     </div>
-</div>
+</x-ui.data.card>

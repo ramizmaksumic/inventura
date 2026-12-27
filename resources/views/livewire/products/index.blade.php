@@ -1,194 +1,239 @@
-<div class="max-w-4xl mx-auto py-10">
+{{--
+    Phase 01.8.8.2 redesign — see docs/phases/PHASE_01_8_8_2_PRODUCTS_REPORT.md.
+    app/Livewire/Products/Index.php is UNCHANGED (same wire:model bindings,
+    validation, save()/search logic, authorization) — only this view was
+    rewritten, onto the same ui/* components and tokens as the Phase
+    01.8.8.1 dashboard. No new max-width — content uses the width the
+    application shell already gives it.
+--}}
+<div class="flex flex-col gap-8">
 
-    <h1 class="text-2xl font-bold mb-6">
-        Artikli
-    </h1>
-
-    <!-- Search  -->
-    <div class="relative mb-6 max-w-md">
-
-        {{-- search icon --}}
-        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <svg class="w-5 h-5 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M21 21l-4.35-4.35m1.85-5.65a7.5 7.5 0 11-15 0a7.5 7.5 0 0115 0z" />
-            </svg>
-        </div>
-
-        {{-- input --}}
-        <input
-            type="text"
-            wire:model.live.debounce.300ms="search"
-            placeholder="Pretraži artikle..."
-            class="w-full pl-10 pr-10 py-2 border rounded-lg
-               focus:ring-2 focus:ring-green-500
-               focus:border-green-500 outline-none">
-
-        {{-- clear button --}}
-        @if($search)
-        <button
-            wire:click="$set('search','')"
-            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600">
-
-            <svg class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M6 18L18 6M6 6l12 12" />
-            </svg>
-
-        </button>
+    <x-ui.layout.page-header
+        title="Artikli"
+        description="Katalog artikala vašeg objekta — jedinice mjere, pakovanja i cijene."
+    >
+        @if($canManageProducts)
+            <x-slot name="actions">
+                <x-ui.button variant="primary" href="#dodaj-artikal">
+                    <x-ui.icon name="plus" class="size-4" />
+                    Dodaj artikal
+                </x-ui.button>
+            </x-slot>
         @endif
+    </x-ui.layout.page-header>
 
-    </div>
-
+    {{-- Postojeća forma za dodavanje artikla — uvijek vidljiva Owneru, kao i
+         prije ove faze (nema modala u originalu, pa nijedan nije uveden).
+         Employee je nikad nije vidio ($canManageProducts = isOwner()),
+         nepromijenjeno. --}}
     @if($canManageProducts)
-    <div class="bg-white p-6 rounded shadow mb-8">
+        <x-ui.data.card id="dodaj-artikal">
+            <x-ui.layout.section-header
+                title="Dodaj artikal"
+                description="Novi artikal se odmah pojavljuje u katalogu objekta."
+            />
 
-        <h2 class="font-semibold mb-4">
-            Dodaj artikal
-        </h2>
+            <div class="mt-6 flex flex-col gap-6">
 
-        <div class="grid grid-cols-2 gap-4">
+                {{-- Osnovni podaci --}}
+                <div>
+                    <p class="font-ui text-label font-semibold text-ink">Osnovni podaci</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-ui.forms.label for="product_name" value="Naziv artikla" required />
+                            <x-ui.forms.input
+                                id="product_name"
+                                name="name"
+                                wire:model="name"
+                                class="mt-1.5"
+                                placeholder="npr. Coca-Cola 0.33l"
+                            />
+                            <x-ui.forms.error for="name" />
+                        </div>
 
-            <input
-                type="text"
-                placeholder="Naziv artikla"
-                wire:model="name"
-                class="border p-2 rounded">
+                        <div>
+                            <x-ui.forms.label for="product_category" value="Kategorija" />
+                            <x-ui.forms.input
+                                id="product_category"
+                                name="category"
+                                wire:model="category"
+                                class="mt-1.5"
+                                placeholder="npr. Bezalkoholna pića"
+                            />
+                            <x-ui.forms.help-text for="category">Opcionalno, slobodan tekst.</x-ui.forms.help-text>
+                        </div>
+                    </div>
+                </div>
 
-            <select
-                wire:model="unit_type"
-                class="border p-2 rounded">
+                {{-- Jedinica mjere --}}
+                <div>
+                    <p class="font-ui text-label font-semibold text-ink">Jedinica mjere</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-ui.forms.label for="product_unit_type" value="Jedinica" />
+                            <x-ui.forms.select id="product_unit_type" name="unit_type" wire:model="unit_type" class="mt-1.5">
+                                <option value="piece">Komad</option>
+                                <option value="liter">Boca / Litar</option>
+                            </x-ui.forms.select>
+                        </div>
+                    </div>
+                </div>
 
-                <option value="piece">Komad</option>
-                <option value="liter">Boca / Litar</option>
+                {{-- Postojeći podaci o pakovanju i doziranju --}}
+                <div>
+                    <p class="font-ui text-label font-semibold text-ink">Pakovanje i doziranje</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-ui.forms.label for="product_package_volume" value="Zapremina pakovanja (l)" />
+                            <x-ui.forms.input
+                                id="product_package_volume"
+                                type="number"
+                                step="0.001"
+                                name="package_volume"
+                                wire:model="package_volume"
+                                class="mt-1.5"
+                                placeholder="npr. 0.7"
+                            />
+                            <x-ui.forms.help-text for="package_volume">Za boce/litražu — npr. 0.7 za bocu od 0.7l.</x-ui.forms.help-text>
+                        </div>
 
-            </select>
+                        <div>
+                            <x-ui.forms.label for="product_dose_size" value="Veličina doze (l)" />
+                            <x-ui.forms.input
+                                id="product_dose_size"
+                                type="number"
+                                step="0.001"
+                                name="dose_size"
+                                wire:model="dose_size"
+                                class="mt-1.5"
+                                placeholder="npr. 0.03"
+                            />
+                            <x-ui.forms.help-text for="dose_size">Broj doza po pakovanju se računa automatski pri spremanju.</x-ui.forms.help-text>
+                        </div>
+                    </div>
+                </div>
 
+                {{-- Cijene --}}
+                <div>
+                    <p class="font-ui text-label font-semibold text-ink">Cijene</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-ui.forms.label for="product_purchase_price" value="Nabavna cijena (KM)" />
+                            <x-ui.forms.input
+                                id="product_purchase_price"
+                                type="number"
+                                step="0.01"
+                                name="purchase_price"
+                                wire:model="purchase_price"
+                                class="mt-1.5"
+                                placeholder="0.00"
+                            />
+                        </div>
 
-            <div class="grid grid-cols-2 gap-4 mt-4">
-
-                <input
-                    type="number"
-                    step="0.001"
-                    placeholder="Zapremina boce (npr 0.7)"
-                    wire:model="package_volume"
-                    class="border p-2 rounded">
-
-                <input
-                    type="number"
-                    step="0.001"
-                    placeholder="Doza (npr 0.03)"
-                    wire:model="dose_size"
-                    class="border p-2 rounded">
+                        <div>
+                            <x-ui.forms.label for="product_sell_price" value="Prodajna cijena (KM)" />
+                            <x-ui.forms.input
+                                id="product_sell_price"
+                                type="number"
+                                step="0.01"
+                                name="sell_price"
+                                wire:model="sell_price"
+                                class="mt-1.5"
+                                placeholder="0.00"
+                            />
+                        </div>
+                    </div>
+                </div>
 
             </div>
 
-
-
-            <input
-                type="text"
-                placeholder="Kategorija"
-                wire:model="category"
-                class="border p-2 rounded">
-
-            <input
-                type="number"
-                step="0.01"
-                placeholder="Nabavna cijena"
-                wire:model="purchase_price"
-                class="border p-2 rounded">
-
-            <input
-                type="number"
-                step="0.01"
-                placeholder="Prodajna cijena"
-                wire:model="sell_price"
-                class="border p-2 rounded">
-
-        </div>
-
-        <button
-            wire:click="save"
-            class="mt-4 bg-green-600 text-white px-4 py-2 rounded">
-            Sačuvaj
-        </button>
-
-    </div>
+            <div class="mt-6 flex justify-end border-t border-line pt-6">
+                <x-ui.button
+                    variant="primary"
+                    wire:click="save"
+                    wire:loading.attr="disabled"
+                    wire:target="save"
+                >
+                    Sačuvaj
+                </x-ui.button>
+            </div>
+        </x-ui.data.card>
     @endif
 
-    <div class="bg-white p-6 rounded shadow">
+    <x-ui.data.card :padded="false">
+        <div class="p-6 pb-0">
+            <x-ui.layout.section-header
+                title="Lista artikala"
+                description="{{ $products->total() }} {{ $products->total() === 1 ? 'artikal' : 'artikala' }} u katalogu."
+            />
 
-        <h2 class="font-semibold mb-4">
-            Lista artikala
-        </h2>
-
-        <table class="w-full">
-
-            <thead>
-                <tr class="border-b">
-                    <th class="text-left py-2">Naziv</th>
-                    <th class="text-left">Kategorija</th>
-                    <th class="text-left">Jedinica</th>
-                    <th class="text-left">Doze</th>
-                    @if($canViewPurchasePrice)
-                    <th class="text-left">Nabavna</th>
-                    @endif
-                    <th class="text-left">Prodajna</th>
-                </tr>
-            </thead>
-
-            <tbody class="">
-
-                @foreach($products as $product)
-
-                <tr class="border-b">
-
-                    <td class="py-2">
-                        {{ $product->name }}
-                    </td>
-
-                    <td>
-                        {{ $product->category }}
-                    </td>
-                    <td>
-                        {{ $product->unit_type }}
-                    </td>
-                    <td>
-                        {{ $product->doses_per_package }}
-                    </td>
-
-                    @if($canViewPurchasePrice)
-                    <td>
-                        {{ $product->purchase_price }}
-                    </td>
-                    @endif
-
-                    <td>
-                        {{ $product->sell_price }}
-                    </td>
-
-                </tr>
-
-                @endforeach
-
-            </tbody>
-
-        </table>
-
-        <div class="mt-5">
-            {{ $products->links() }}
+            {{-- Postojeća pretraga, nepromijenjena funkcionalnost (wire:model.live.debounce), samo restilizovana. --}}
+            <div class="relative mt-4 max-w-sm">
+                <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <x-ui.forms.input
+                    type="text"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Pretraži artikle..."
+                    aria-label="Pretraži artikle"
+                    class="{{ $search ? 'pl-10 pr-10' : 'pl-10' }}"
+                />
+                @if($search)
+                    <button
+                        type="button"
+                        wire:click="$set('search', '')"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted transition hover:text-ink"
+                        aria-label="Obriši pretragu"
+                    >
+                        <x-ui.icon name="x" class="size-4" />
+                    </button>
+                @endif
+            </div>
         </div>
 
-    </div>
+        <div class="p-6">
+            @if($products->isEmpty())
+                <x-ui.feedback.empty-state
+                    icon="package"
+                    :title="$search ? 'Nema rezultata' : 'Još nema artikala'"
+                    :description="$search ? 'Pokušajte sa drugim pojmom pretrage.' : ($canManageProducts ? 'Dodajte prvi artikal da započnete katalog.' : 'Vlasnik objekta još nije dodao artikle.')"
+                />
+            @else
+                <x-ui.data.table>
+                    <thead>
+                        <tr>
+                            <x-ui.data.table-header>Naziv</x-ui.data.table-header>
+                            <x-ui.data.table-header>Kategorija</x-ui.data.table-header>
+                            <x-ui.data.table-header>Jedinica</x-ui.data.table-header>
+                            <x-ui.data.table-header class="text-right">Doze/pakovanje</x-ui.data.table-header>
+                            @if($canViewPurchasePrice)
+                                <x-ui.data.table-header class="text-right">Nabavna</x-ui.data.table-header>
+                            @endif
+                            <x-ui.data.table-header class="text-right">Prodajna</x-ui.data.table-header>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach($products as $product)
+                            <x-ui.data.table-row wire:key="product-{{ $product->id }}">
+                                <x-ui.data.table-cell class="font-medium">{{ $product->name }}</x-ui.data.table-cell>
+                                <x-ui.data.table-cell class="text-muted">{{ $product->category ?? '—' }}</x-ui.data.table-cell>
+                                <x-ui.data.table-cell>
+                                    <x-ui.data.badge variant="neutral">{{ $product->unit_type === 'liter' ? 'Litar' : 'Komad' }}</x-ui.data.badge>
+                                </x-ui.data.table-cell>
+                                <x-ui.data.table-cell class="text-right text-muted">{{ $product->doses_per_package ?? '—' }}</x-ui.data.table-cell>
+                                @if($canViewPurchasePrice)
+                                    <x-ui.data.table-cell class="text-right">{{ $product->purchase_price !== null ? number_format($product->purchase_price, 2).' KM' : '—' }}</x-ui.data.table-cell>
+                                @endif
+                                <x-ui.data.table-cell class="text-right font-medium">{{ $product->sell_price !== null ? number_format($product->sell_price, 2).' KM' : '—' }}</x-ui.data.table-cell>
+                            </x-ui.data.table-row>
+                        @endforeach
+                    </tbody>
+                </x-ui.data.table>
+
+                <div class="mt-4">
+                    {{ $products->links() }}
+                </div>
+            @endif
+        </div>
+    </x-ui.data.card>
 
 </div>

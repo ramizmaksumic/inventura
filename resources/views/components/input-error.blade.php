@@ -1,5 +1,4 @@
 @props(['for'])
 
-@error($for)
-    <p {{ $attributes->merge(['class' => 'text-sm text-red-600']) }}>{{ $message }}</p>
-@enderror
+{{-- Phase 01.8.8.5: thin delegate onto <x-ui.forms.error>, see label.blade.php. --}}
+<x-ui.forms.error :for="$for" {{ $attributes }} />

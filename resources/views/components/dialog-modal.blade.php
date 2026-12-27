@@ -1,17 +1,17 @@
 @props(['id' => null, 'maxWidth' => null])
 
-<x-modal :id="$id" :maxWidth="$maxWidth" {{ $attributes }}>
-    <div class="px-6 py-4">
-        <div class="text-lg font-medium text-gray-900">
-            {{ $title }}
-        </div>
+{{--
+    Phase 01.8.8.5: thin delegate onto <x-ui.overlays.modal> (which itself
+    wraps the base <x-modal> Alpine/Escape/backdrop/@entangle mechanism,
+    untouched) instead of a parallel copy of its classes. Same `id`/
+    `maxWidth` props and `title`/`content`/`footer` slots as before, so the
+    two call sites (components/confirms-password.blade.php,
+    profile/logout-other-browser-sessions-form.blade.php) need no changes.
+--}}
+<x-ui.overlays.modal :id="$id" :maxWidth="$maxWidth ?? 'lg'" {{ $attributes }}>
+    <x-slot name="header">{{ $title }}</x-slot>
 
-        <div class="mt-4 text-sm text-gray-600">
-            {{ $content }}
-        </div>
-    </div>
+    {{ $content }}
 
-    <div class="flex flex-row justify-end px-6 py-4 bg-gray-100 text-end">
-        {{ $footer }}
-    </div>
-</x-modal>
+    <x-slot name="footer">{{ $footer }}</x-slot>
+</x-ui.overlays.modal>

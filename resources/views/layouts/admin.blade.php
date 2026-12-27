@@ -1,131 +1,144 @@
+{{--
+    Phase 01.8.7 — shared "Clean SaaS" application shell (sidebar + header)
+    for every authenticated screen: Owner/Employee business pages
+    (rendered here via the 5 existing Livewire ->layout('layouts.admin')
+    calls — unchanged, zero-touch), the shared /user/profile page (via
+    <x-app-layout>, see app/View/Components/AppLayout.php), and the Super
+    Admin /admin stub (platform.home.blade.php, now also using
+    <x-app-layout> instead of <x-guest-layout>).
+
+    The filename stays "admin.blade.php" (not renamed to avoid touching the
+    5 Livewire components' ->layout('layouts.admin') calls) even though
+    this is no longer admin-specific — it is the one shared shell for all
+    three roles. See docs/phases/PHASE_01_8_7_LAYOUT_REPORT.md for why.
+
+    Role-aware nav/team-name/role-badge below is presentational only — it
+    reads the same already-proven App\Tenancy\TenantContext that
+    middleware/Policies already computed for this request, purely to
+    decide WHAT TO SHOW. It enforces nothing: every route/action behind
+    these links is independently guarded by its own middleware/Gate/Policy
+    regardless of what this file renders (AGENTS.md §5 — navigation is not
+    a security mechanism).
+--}}
+@php
+    // Phase 01.8.9 (D-036): config('app.name', 'Inventura')'s fallback never
+    // fires because .env sets APP_NAME=Laravel explicitly — every title was
+    // reading "— Laravel". Changing .env is out of scope/requires separate
+    // approval, so the application name is hardcoded here instead, in this
+    // one shared shell (used by every authenticated screen).
+    $__appName = 'Inventura';
+
+    $__tenant = app(\App\Tenancy\ResolveTenant::class)->resolve();
+    $__role = $__tenant?->role;
+    $__routeName = request()->route()?->getName();
+
+    $__teamName = $__tenant?->teamId
+        ? \App\Models\Team::query()->whereKey($__tenant->teamId)->value('name')
+        : null;
+
+    $__roleLabels = [
+        \App\Enums\AccessRole::SuperAdmin->value => 'Super Admin',
+        \App\Enums\AccessRole::Owner->value => 'Vlasnik',
+        \App\Enums\AccessRole::Employee->value => 'Zaposlenik',
+    ];
+    $__roleLabel = $__role ? ($__roleLabels[$__role->value] ?? null) : null;
+
+    $__navItems = [];
+    if ($__role === \App\Enums\AccessRole::Owner || $__role === \App\Enums\AccessRole::Employee) {
+        $__navItems = [
+            ['label' => 'Pregled', 'icon' => 'layout-dashboard', 'href' => route('inventory.dashboard'), 'active' => $__routeName === 'inventory.dashboard'],
+            ['label' => 'Artikli', 'icon' => 'package', 'href' => route('products.index'), 'active' => $__routeName === 'products.index'],
+            ['label' => 'Nova inventura', 'icon' => 'clipboard-list', 'href' => route('inventories.create'), 'active' => $__routeName === 'inventories.create'],
+            ['label' => 'Historija inventura', 'icon' => 'history', 'href' => route('inventories.date'), 'active' => in_array($__routeName, ['inventories.date', 'inventory.show'], true)],
+        ];
+
+        if ($__role === \App\Enums\AccessRole::Owner) {
+            // Owner-only management screens from the approved roadmap
+            // (Phase 03 "Employee Management", and settings — no route for
+            // either exists yet). Shown as disabled, non-clickable previews
+            // per task instruction, not as dead links to nowhere.
+            $__navItems[] = ['label' => 'Zaposlenici', 'icon' => 'users', 'disabled' => true];
+            $__navItems[] = ['label' => 'Postavke', 'icon' => 'settings', 'disabled' => true];
+        }
+    } elseif ($__role === \App\Enums\AccessRole::SuperAdmin) {
+        // Deliberately minimal: no tenant data, no team switcher, no
+        // object-creation shortcut. The only real Super Admin screen today
+        // is the /admin stub itself (Phase 02 not started).
+        $__navItems = [
+            ['label' => 'Administracija', 'icon' => 'layout-dashboard', 'href' => route('platform.home'), 'active' => $__routeName === 'platform.home'],
+        ];
+    }
+
+    $__pageMeta = [
+        'inventory.dashboard' => ['title' => 'Pregled', 'breadcrumb' => [['label' => 'Pregled']]],
+        'products.index' => ['title' => 'Artikli', 'breadcrumb' => [['label' => 'Artikli']]],
+        'inventories.create' => ['title' => 'Nova inventura', 'breadcrumb' => [['label' => 'Historija inventura', 'href' => route('inventories.date')], ['label' => 'Nova inventura']]],
+        'inventories.date' => ['title' => 'Historija inventura', 'breadcrumb' => [['label' => 'Historija inventura']]],
+        'inventory.show' => ['title' => 'Detalji inventure', 'breadcrumb' => [['label' => 'Historija inventura', 'href' => route('inventories.date')], ['label' => 'Detalji inventure']]],
+        'profile.show' => ['title' => 'Moj profil', 'breadcrumb' => [['label' => 'Moj profil']]],
+        'platform.home' => ['title' => 'Administracija platforme', 'breadcrumb' => [['label' => 'Administracija platforme']]],
+    ];
+    $__meta = $__pageMeta[$__routeName] ?? ['title' => $__appName, 'breadcrumb' => []];
+@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bs">
 
 <head>
-    <meta charset="UTF-8">
-    <title>Inventura</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    @vite(['resources/css/app.css','resources/js/app.js'])
+    <title>{{ $__meta['title'] }} — {{ $__appName }}</title>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
-
 </head>
 
-<body class="bg-gradient-to-br from-gray-100 to-gray-200 h-screen">
+<body
+    class="overflow-x-hidden bg-canvas font-ui text-ink antialiased"
+    x-data="{
+        sidebarOpen: false,
+        isDesktop: window.matchMedia('(min-width: 1024px)').matches,
+        init() {
+            // Phase 01.8.8.1 fix: crossing the lg breakpoint (resize or
+            // device rotation) must reset the mobile drawer — overlay,
+            // focus trap and scroll lock are all driven off `sidebarOpen`
+            // below, so forcing it false here resets all four at once.
+            // Desktop itself never toggles sidebarOpen, so this never
+            // affects the always-visible desktop sidebar.
+            const query = window.matchMedia('(min-width: 1024px)');
+            query.addEventListener('change', (event) => {
+                this.isDesktop = event.matches;
+                if (this.isDesktop) {
+                    this.sidebarOpen = false;
+                }
+            });
+        },
+    }"
+>
 
-    <div class="flex flex-col md:flex-row h-screen p-6 gap-6">
+    <div
+        x-show="sidebarOpen"
+        x-transition.opacity
+        class="fixed inset-0 z-30 bg-slate-900/30 lg:hidden"
+        x-on:click="sidebarOpen = false"
+        style="display: none;"
+        aria-hidden="true"
+    ></div>
 
-        <!-- SIDEBAR -->
+    @include('layouts.partials.sidebar')
 
-        <aside class="w-full md:w-64 bg-white rounded-2xl shadow-lg p-6 flex flex-col font-oswald">
+    <div class="flex min-h-screen flex-col lg:pl-sidebar">
+        @include('layouts.partials.header')
 
-            <div class="text-xl font-bold mb-10 text-center">
-                <img src="{{ auth()->user()->profile_photo_path ?? asset('images/logo.png') }}" alt="Logo">
-                <small class="font-normal text-gray-500">{{ auth()->user()->currentTeam->name ?? 'Objekat nije imenovan' }}</small>
-            </div>
-
-            <nav class="space-y-2">
-
-                <a href="/inventory"
-                    class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 font-bold text-gray-900 bg-green-100 hover:shadow-md">
-
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
-                    </svg>
-
-
-                    Dashboard
-                </a>
-
-
-                <a href="/inventories/create"
-                    class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 font-bold text-gray-900 bg-green-100 hover:shadow-md">
-
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 15.75V18m-7.5-6.75h.008v.008H8.25v-.008Zm0 2.25h.008v.008H8.25V13.5Zm0 2.25h.008v.008H8.25v-.008Zm0 2.25h.008v.008H8.25V18Zm2.498-6.75h.007v.008h-.007v-.008Zm0 2.25h.007v.008h-.007V13.5Zm0 2.25h.007v.008h-.007v-.008Zm0 2.25h.007v.008h-.007V18Zm2.504-6.75h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V13.5Zm0 2.25h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V18Zm2.498-6.75h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V13.5ZM8.25 6h7.5v2.25h-7.5V6ZM12 2.25c-1.892 0-3.758.11-5.593.322C5.307 2.7 4.5 3.65 4.5 4.757V19.5a2.25 2.25 0 0 0 2.25 2.25h10.5a2.25 2.25 0 0 0 2.25-2.25V4.757c0-1.108-.806-2.057-1.907-2.185A48.507 48.507 0 0 0 12 2.25Z" />
-                    </svg>
-
-
-                    Nova inventura
-                </a>
-
-
-                <a href="/products"
-                    class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 font-bold text-gray-900 bg-green-100 hover:shadow-md">
-
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-                    </svg>
-
-
-                    Artikli
-                </a>
-                <a href="{{route('inventories.date')}}"
-                    class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 font-bold text-gray-900 bg-green-100 hover:shadow-md">
-
-
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" />
-                    </svg>
-
-
-
-                    Inventure
-                </a>
-
-            </nav>
-
-
-            <div class="mt-auto text-sm text-gray-400">
-                Trenutno ste prijavljeni kao {{ auth()->user()->name }}
-                <a class="block" href="{{ route('profile.show') }}">Profil</a>
-                <form action="/logout" method="POST">
-                    @csrf
-                    <button type="submit" class="text-red-500 hover:text-red-700">
-                        Odjava
-                    </button>
-                </form>
-            </div>
-
-        </aside>
-
-
-        <!-- MAIN PANEL -->
-
-        <div class="flex-1 bg-white rounded-2xl shadow-lg flex flex-col">
-
-            <!-- TOPBAR -->
-
-            <header class="flex justify-end p-6 border-b">
-
-
-
-                <div class="flex items-center gap-4">
-
-                    <span class="text-gray-600">
-                        {{ auth()->user()->name }}
-                    </span>
-
-                    <div class="w-9 h-9 bg-gray-200 rounded-full"></div>
-
-                </div>
-
-            </header>
-
-
-            <!-- CONTENT -->
-
-            <main class="p-6 overflow-y-auto flex-1">
-
+        <main class="flex-1">
+            <div class="p-4 sm:p-6 lg:p-8">
                 {{ $slot }}
-
-            </main>
-
-        </div>
-
+            </div>
+        </main>
     </div>
 
     @livewireScripts
-
 </body>
 
 </html>

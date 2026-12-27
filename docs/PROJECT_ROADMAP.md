@@ -85,22 +85,41 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 - 01.8.5 Tailwind design tokens.
 - 01.8.6 Reusable Blade komponente.
 - 01.8.7 Sidebar, header i responsive layout.
-- 01.8.8 Prilagođavanje postojećih ekrana.
-- 01.8.9 Vizuelna i funkcionalna verifikacija.
+- 01.8.8 Prilagođavanje postojećih ekrana — **podijeljena po ekranu** (DECISION_LOG.md D-026):
+  - 01.8.8.1 Dashboard.
+  - 01.8.8.2 Artikli.
+  - 01.8.8.3 Nova inventura.
+  - 01.8.8.4 Historija i detalji inventure.
+  - 01.8.8.5 Profil i autentifikacija (uključuje odluku o Inter migraciji `layouts/guest.blade.php` ekrana, D-025 — implementirano, vidi D-035).
+- 01.8.9 Vizuelna i funkcionalna verifikacija — **implementaciono i automatizovano-testno završena** (27.12.2026., vidi D-037/D-038/D-039, `docs/phases/PHASE_01_8_9_FINAL_VERIFICATION.md`): optimizacija širine forme za unos inventure i profila na velikim desktop ekranima (D-037); success flash poruka sada vidljiva na dashboardu nakon spremanja inventure, "— Laravel" browser title zamijenjen "— Inventura", paginacija (Products/Date) prevedena na bosanski i restilizovana Design System tokenima (D-038); nepotrebno učitan `purchase_price` u `Show.php` uklonjen, info poruka na Inventory Details skraćena bez "Phase 05" spomena, dupla tačka nakon datuma na `inventories/create` ispravljena (D-039). **Ručna vizuelna provjera u browseru je naknadno izvršena od strane vlasnika** (27.12.2026.) — odobren trenutni dizajn/implementacija, bez prijavljenih novih funkcionalnih regresija; jedina primjedba (prevelika inline forma za dodavanje artikala) evidentirana kao Phase 04 stavka (D-040). **Phase 01 je formalno zatvorena** nakon tog odobrenja — vidi `PROJECT_STATUS.md` i D-040.
 
-**Odobreni vizuelni pravac** (vidi DECISION_LOG.md D-016): moderan, minimalistički SaaS dizajn; svijetlo sučelje s plavim akcentima kao primarna boja akcija; neutralne pozadine; dosljedna tipografija; jasna vizuelna hijerarhija; suptilni borderi i minimalne sjene; responsive i mobile-first pristup; pristupačnost; reusable Blade komponente.
+**Odobreni vizuelni pravac i konkretan identitet** (vidi DECISION_LOG.md D-016, D-017): moderan, minimalistički SaaS dizajn; svijetlo sučelje s plavim akcentima (primary #2563EB/hover #1D4ED8) kao primarna boja akcija; neutralne pozadine (canvas #F8FAFC, surface #FFFFFF, border #E2E8F0); tipografija Inter, skala page-title/section-title/body/label/caption; layout (sidebar 248px, header 72px, content padding 32px, card radius 12px, button radius 8px, button height 44px); jasna vizuelna hijerarhija; suptilni borderi i minimalne sjene; responsive i mobile-first pristup; pristupačnost; Lucide ikonografija; reusable Blade komponente. Figma (https://www.figma.com/design/AokOuSmE5uKwfDEZDid2sT?node-id=1-298) je vizuelna referenca — dodatne komponente se razvijaju direktno u Laravelu, ne u zasebnom Figma UI kitu.
 
-**Predloženo, još nije konačno odobreno** (čeka 01.8.3, nakon pregleda Figma prijedloga): primary blue #2563EB, font Inter, Lucide ikone, konkretan raspored elemenata.
+**Usvojeno u Phase 01.8 Foundation Finalization (vidi DECISION_LOG.md D-019/D-020/D-021):** funkcionalne boje success/danger/warning (docs/DESIGN_SYSTEM.md §1.2); Inter self-hosting, odobren kao jedinstvena tipografija cijele aplikacije (migracija postojećih ekrana ide postepeno kroz 01.8.7/01.8.8); 12 dodatnih Lucide ikona (ukupno 31); guardovana interaktivna `/_dev/ui-preview` ruta (local-only, Super Admin, bez poslovnih upisa).
+
+**Implementirano u Phase 01.8.7 (vidi DECISION_LOG.md D-023/D-024/D-025, docs/phases/PHASE_01_8_7_LAYOUT_REPORT.md):** jedan zajednički application shell (sidebar 248px + header 72px) ožičen na 5 postojećih Owner/Employee stranica, `/user/profile` i `/admin`; role-aware navigacija (Owner/Employee/Super Admin, bez izmišljenih ruta, buduće stavke prikazane kao onemogućene); responsive mobile off-canvas drawer (isti Alpine mehanizam kao postojeći `<x-modal>`); svi ekrani koji koriste shell sada su na Inter/`font-ui`. Login/2FA/change-password/access-unavailable ekrani namjerno izostavljeni (D-025), ostaju na starom `layouts/guest.blade.php` dok se ne odluči drugačije.
+
+**Implementirano u Phase 01.8.8.1 (vidi DECISION_LOG.md D-026/D-027/D-028/D-029/D-030, docs/phases/PHASE_01_8_8_1_DASHBOARD_REPORT.md):** Phase 01.8.8 formalno podijeljena na pet podfaza po ekranu (D-026); Dashboard (`/inventory`) redizajniran na nove `ui/*` komponente; nepouzdani finansijski pokazatelji ("Prodano danas"/"Manjak"/"Vrijednost artikala") uklonjeni uz nalaz i poređenje sa `PROJECT_SPECIFICATION.md`/`docs/analiza.md` (D-027), stara per-artikal tabela uklonjena nakon analize (D-028); application shell rafiniran — header duplikacija/breadcrumb ponavljanje uklonjeni, dropdown indikator dodan, mobile drawer Tab-pristupačnost ispravljena uz mobile→desktop reset (D-029); `x-ui.button` proširen opcionim `href` propom (D-030).
+
+**Implementirano u Phase 01.8.8.2 (vidi DECISION_LOG.md D-031, docs/phases/PHASE_01_8_8_2_PRODUCTS_REPORT.md):** `/products` redizajniran na isti standard — `app/Livewire/Products/Index.php` nepromijenjen (iste `wire:model` bindinzi, validacija, autorizacija), samo view; forma za dodavanje artikla vizuelno grupisana (Osnovni podaci/Jedinica mjere/Pakovanje i doziranje/Cijene) bez uvođenja modala; tabela koristi `ui.data.badge` za jedinicu mjere, bez izmišljenog statusa artikla; otvorena pitanja o modelu artikla (kategorija, status/arhiviranje, validacija, litraža) dokumentovana za Phase 04/05, ne rješavana.
+
+**Implementirano u Phase 01.8.8.3 (vidi DECISION_LOG.md D-032, docs/phases/PHASE_01_8_8_3_INVENTORY_CREATE_REPORT.md):** `/inventories/create` redizajniran — `app/Livewire/Inventory/Create.php` i `app/Actions/Inventory/SaveInventory.php` nepromijenjeni (isti `@entangle` bindinzi, validacija, `save()` workflow, autorizacija), samo view; jedan responsive DOM bez duplikata za desktop/mobile; validacijske poruke iz `SaveInventory`, koje stari prikaz nikad nije renderovao, sada su vidljive (čisto prikazna ispravka, bez izmjene ijednog pravila); nova `minus` Lucide ikona; bez "prethodnog stanja"/statusa/smjene/draft indikatora jer `Create.php` ništa od toga ne izlaže.
+
+**Implementirano u Phase 01.8.8.4 (vidi DECISION_LOG.md D-033/D-034, docs/phases/PHASE_01_8_8_4_INVENTORY_HISTORY_REPORT.md):** `/inventories/date` i `/inventory/{inventory}` redizajnirani na isti standard — `app/Livewire/Inventory/Date.php` nepromijenjen, `app/Livewire/Inventory/Show.php` ima tačno jednu dodatu liniju (minimalan read-only eager load za "Evidentirao" autora), samo view mijenjan; History tabela sada prati vizuelni obrazac Dashboard "Posljednje inventure" tabele (ID/Datum/Evidentirao/Akcija) uz postojeću paginaciju/pretragu nepromijenjenu; na Details ekranu uklonjena "Vrijednost inventure" (količina × **današnja** `purchase_price` prikazana kao da je historijska vrijednost) za Owner i Employee — potvrđeno kršenje `PROJECT_SPECIFICATION.md` §9 (D-033); red/plava "manjak/višak" bojenje razlike uklonjeno, zamijenjeno neutralnim `+`/`-` prikazom; niz preporuka za Phase 01.8.9/04/05/08 evidentiran bez implementacije (D-034, vidi te faze ispod).
+
+**Implementirano u Phase 01.8.8.5 (vidi DECISION_LOG.md D-035/D-036, docs/phases/PHASE_01_8_8_5_AUTH_PROFILE_REPORT.md):** login, zaboravljena/reset/potvrda lozinke, 2FA challenge, obavezna promjena privremene lozinke i access-unavailable ekrani, te `/user/profile` (Lični podaci/Promjena lozinke/Dvofaktorska autentifikacija/Aktivne sesije i uređaji, plus postojeća "Naziv objekta" kartica za Ownera), redizajnirani na isti standard — **nijedna PHP klasa nije mijenjana**, isključivo Blade view-ovi i zajednički Blade primitivi (`x-label`/`x-input`/`x-button` i sl.) restilizovani kao delegati na `ui/*` komponente, bez izmjene ijednog pozivnog sajta; cijela ova grupa ekrana je bila na neprevedenom izvornom Jetstream engleskom tekstu (projekat nema `lang/` fajlove) — sada prevedena na bosanski; zadani Jetstream SVG logo zamijenjen Inventura wordmark-om; `layouts/guest.blade.php` migriran na Inter/`font-ui` (rješava D-025 "još nije odlučeno" stavku, vidi D-035); `/change-password` sada objašnjava zašto je promjena obavezna; `access-unavailable` poruka ostaje namjerno generička. Time su **sve 4 preostale 01.8.8.x podfaze** (01.8.8.2–01.8.8.5) završene — Phase 01.8.8 je implementaciono kompletna.
+
+**Implementirano u Phase 01.8.9 (vidi DECISION_LOG.md D-037/D-038/D-039, docs/phases/PHASE_01_8_9_FINAL_VERIFICATION.md):** baseline Pest suite potvrđen identičan dokumentovanom stanju prije bilo kakve izmjene (296/0/6/1210); max-width na `inventories/create` (`max-w-3xl`) i `/user/profile` (`max-w-4xl`), mobilni prikaz nepromijenjen; success flash sa `Create::save()` premješten na dashboard (stvarno dostižno odredište), uklonjen sa create ekrana gdje je bio trajno mrtav kod; info poruka na Inventory Details skraćena, "Phase 05" spomen uklonjen, dupla tačka nakon datuma na create ekranu ispravljena; `purchase_price` uklonjen iz `Show.php::mount()`-ovog select-a za Ownera (nikad prikazivan nakon D-033); "— Laravel" title zamijenjen "— Inventura" bez `.env` izmjene (hardkodirano u oba layout-a), guest ekrani dobili per-route naslove; nov nalaz i ispravka: Products/Date paginacija (Livewire `WithPagination`, ne plain Laravel paginator) renderovala je na engleskom starim Tailwind klasama — zamijenjeno sa `resources/views/vendor/livewire/tailwind.blade.php` override-om, bosanski tekst + Design System tokeni, ista `wire:click`/`wire:loading`/`wire:key` mehanika. 9 novih testova (`tests/Feature/FinalVerification/Phase0189VerificationTest.php`), puni paket 305/0/6/1256. `npm run build` uspješan, `git diff --check` čist, bez novih zavisnosti/migracija/`.env`/konfig izmjena. **Ručna browser provjera (vizuelna, mobilni prikazi, tastaturna navigacija) nije izvršena u ovoj sesiji** — ostaje otvorena stavka prije formalnog zatvaranja Phase 01.
 
 **Očekivani rezultat.** Dosljedan, dokumentovan design system koji sve naredne faze (počevši od Phase 02) koriste umjesto ad-hoc stilizacije.
 
 **Kriteriji prihvatanja.** docs/DESIGN_SYSTEM.md postoji i odobren je od vlasnika; Tailwind tokens i reusable komponente postoje i koriste se dosljedno; postojeći ekrani prilagođeni bez promjene poslovne logike ili autorizacije; ručna vizuelna i funkcionalna verifikacija potvrđuje da nijedna sigurnosna/poslovna provjera iz Phase 01 nije regresirala.
 
-**Potrebna poslovna odobrenja.** Odabir konačnog dizajna u 01.8.3 (nakon pregleda Figma prijedloga); konačna potvrda konkretnih tokena (boja/font/ikone) prije 01.8.5.
+**Potrebna poslovna odobrenja.** Ručno, vizuelno odobrenje u browseru kompletnog Phase 01.8 rada — **dobijeno** 27.12.2026. (D-040): vlasnik je izvršio završni ručni pregled i odobrio trenutni dizajn i implementaciju, bez prijavljenih novih funkcionalnih regresija; jedina preostala primjedba (prevelika inline forma za dodavanje artikala) evidentirana je kao Phase 04 stavka, ne kao blokirajući nalaz. Formalna potvrda funkcionalnih boja, Inter self-hosting (sada na svim ekranima bez izuzetka), tačan raspored sidebar/header, Dashboard, Products, Inventory Create, Inventory History/Details i Profile/Auth redizajn su riješeni (vidi DECISION_LOG.md D-019, D-023/D-024, D-027/D-028, D-031/D-032, D-033, D-035, D-037/D-038/D-039, D-040).
 
-**Funkcionalnosti izvan opsega.** Bilo kakva izmjena tenant arhitekture, autorizacije, korisničkih uloga, finansijskih formula, poslovne logike ili historijskih podataka — ovo je isključivo vizuelna faza.
+**Funkcionalnosti izvan opsega.** Bilo kakva izmjena tenant arhitekture, autorizacije, korisničkih uloga, finansijskih formula, poslovne logike ili historijskih podataka — ovo je isključivo vizuelna faza. Obračun finansijskih pokazatelja (Prodano danas/Manjak/procijenjeni pazar) ostaje Phase 05/06, D-014 i dalje Otvoreno.
 
-**Trenutni status.** Planirano. Implementacija nije započeta — ova faza je samo umetnuta u roadmap 26.12.2026. (vidi DECISION_LOG.md D-016). Sljedeći korak je 01.8.1.
+**Trenutni status.** **01.8.4–01.8.6 implementirane i verifikovane** (26.12.2026., vidi `docs/phases/PHASE_01_8_FOUNDATION_REPORT.md`): Tailwind design tokens (`tailwind.config.js`), 28 reusable Blade komponenti (`resources/views/components/ui/`), Lucide ikonografija, lokalni component preview. **Nadograđeno istog dana Phase 01.8 Foundation Finalization radom:** funkcionalne boje i Inter self-hosting formalno usvojeni, 12 dodatnih Lucide ikona (31 ukupno), guardovana interaktivna `/_dev/ui-preview` ruta (local-only, Super Admin, bez poslovnih upisa) — vidi `DECISION_LOG.md` D-019/D-020/D-021. **Nadograđeno istog dana i sa 01.8.7 — Application Layout, Sidebar & Header** (`docs/phases/PHASE_01_8_7_LAYOUT_REPORT.md`): jedan zajednički sidebar+header shell, role-aware navigacija, responsive mobile drawer, ožičen na sve postojeće autentifikovane poslovne stranice i `/admin`/`/user/profile` — vidi `DECISION_LOG.md` D-023/D-024/D-025. **Nadograđeno istog dana i sa 01.8.8.1 — Dashboard Redesign & Application Shell Refinement** (`docs/phases/PHASE_01_8_8_1_DASHBOARD_REPORT.md`), **01.8.8.2 — Products Page Redesign** (`docs/phases/PHASE_01_8_8_2_PRODUCTS_REPORT.md`), **01.8.8.3 — Inventory Creation Page Redesign** (`docs/phases/PHASE_01_8_8_3_INVENTORY_CREATE_REPORT.md`), **01.8.8.4 — Inventory History & Details Redesign** (`docs/phases/PHASE_01_8_8_4_INVENTORY_HISTORY_REPORT.md`) **i 01.8.8.5 — Profile & Authentication Redesign** (`docs/phases/PHASE_01_8_8_5_AUTH_PROFILE_REPORT.md`): vidi gore. 01.8.1–01.8.3 nisu formalno izvedene kao zasebne podfaze — vlasnik je konkretan identitet odobrio direktno (D-017), preskačući poseban Figma-review ciklus za boje/tipografiju/layout. **Phase 01.8.8 je implementaciono kompletna** (svih pet podfaza). **01.8.9 implementaciono i automatizovano-testno završena** (27.12.2026., vidi gore). **Phase 01.8 — i time cijela Phase 01 — formalno zatvorena 27.12.2026. nakon vlasnikovog ručnog pregleda i odobrenja** (D-040, vidi `PROJECT_STATUS.md` i `docs/phases/PHASE_01_8_9_FINAL_VERIFICATION.md`).
 
 ---
 
@@ -175,14 +194,16 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 
 **Predložene podfaze.**
 - Specifikacija modela artikla (polja, tipovi, obavezna/opciona).
-- Kategorije artikala.
-- Jedinice mjere (komad vs. zapremina).
+- **Lista artikala kao primarni sadržaj ekrana** — potvrđeno vlasnikom pri zatvaranju Phase 01 (D-040): trenutna uvijek-vidljiva inline forma za dodavanje (01.8.8.2) ustupa mjesto listi kao glavnom fokusu ekrana.
+- **Dodavanje artikala kroz modal** — potvrđeno vlasnikom (D-040), rješava i vizuelnu primjedbu sa zatvaranja Phase 01 (inline forma prevelika na desktop ekranima). Ne mijenja D-031 (koja je bila opravdanje isključivo za 01.8.8.2 vizuelni opseg, ne arhitektonska odluka za ovu fazu).
+- Kategorije artikala — **upravljanje kategorijama** (CRUD nad kategorijama, ne samo slobodan tekst kao sada), potvrđeno vlasnikom (D-040).
+- Jedinice mjere (komad vs. zapremina) — **uslovan prikaz polja za doziranje/zapreminu** potvrđen vlasnikom (D-040): forma prikazuje samo polja relevantna za odabrani `unit_type`, ne sva polja uvijek.
 - Pakovanja, zapremine i doze (ispravka F-09 — osnovica cijene za litarske artikle).
 - Nabavne i prodajne cijene (vidljivost po ulozi već postoji iz Phase 01.5, ovdje se dodaje upravljanje).
-- Kreiranje i uređivanje artikla.
-- Arhiviranje artikla (umjesto fizičkog brisanja, radi očuvanja historije stavki).
+- Kreiranje i **uređivanje** artikla (potvrđeno vlasnikom, D-040).
+- **Arhiviranje** artikla (umjesto fizičkog brisanja, radi očuvanja historije stavki) — potvrđeno vlasnikom (D-040).
 - Pretraga i filteri u katalogu.
-- Validacija i testiranje (ispravka F-06 — nedostaje serverska validacija vrijednosti).
+- **Validacija i formatiranje podataka** (ispravka F-06 — nedostaje serverska validacija vrijednosti; formatiranje eksplicitno potvrđeno vlasnikom uz validaciju, D-040).
 
 **Očekivani rezultat.** Vlasnik ima pouzdan, validiran katalog artikala sa ispravnom osnovicom cijene za sve tipove pakovanja, bez mogućnosti da arhiviranje/brisanje uništi historijske stavke inventure.
 
@@ -192,7 +213,7 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 
 **Funkcionalnosti izvan opsega.** Skeniranje barkoda (izvan MVP-a — vidi §8 ovog dokumenta).
 
-**Trenutni status.** Planirano. Nije započeto.
+**Trenutni status.** Planirano. Nije započeto. Phase 01.8.8.2 (vizuelni redizajn `/products`, 26.12.2026.) je ponovo potvrdila iste otvorene nedostatke bez da ih je rješavala — vidi `docs/phases/PHASE_01_8_8_2_PRODUCTS_REPORT.md` §7 za ažuriran, konkretan popis (slobodan tekst kategorije, nema statusa/arhiviranja, minimalna validacija samo na `name`). Phase 01.8.8.4 je evidentirala dodatnu preporuku za ovu fazu (D-034, smjer odobren — implementacija nije): precizno definisanje jedinica mjere, litraže, pakovanja i doziranja, nadovezuje se na postojeći F-09 nalaz. **Pri formalnom zatvaranju Phase 01 (27.12.2026., D-040)** vlasnik je dodatno potvrdio: listu artikala kao primarni sadržaj ekrana, dodavanje kroz modal (rješava i vizuelnu primjedbu o preglomaznoj inline formi sa zatvaranja Phase 01), uređivanje i arhiviranje, upravljanje kategorijama, uslovan prikaz polja za doziranje, validaciju i formatiranje podataka — sve evidentirano kao odobren smjer, implementacija ostaje za ovu fazu samu.
 
 ---
 
@@ -211,7 +232,7 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 - Otpis i druge korekcije.
 - Draft inventura (F-11 — trenutno nema statusa).
 - Unos količina i zapremina (sa preciznošću iz Phase 04).
-- Obračun potrošnje (ispravka F-02 — svako smanjenje zaliha pogrešno se tretira kao prodaja).
+- Obračun potrošnje (ispravka F-02 — svako smanjenje zaliha pogrešno se tretira kao prodaja). Uključuje jasnu semantiku predznaka i značenja "Razlika" (prethodno → evidentirano stanje) na Inventory Details ekranu, evidentirano u Phase 01.8.8.5 (D-036) — korisnik trenutno vidi samo neutralan `+`/`-` broj bez formalno definisanog poslovnog značenja.
 - Obračun procijenjenog prometa (jasno odvojen od stvarno ostvarenog prometa — vidi `PROJECT_SPECIFICATION.md` §9).
 - Finalizacija inventure (Final status, zaključavanje).
 - Historijski snapshot artikala i cijena u trenutku inventure (ispravka F-03).
@@ -220,17 +241,32 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 - Transakcije i idempotentnost spremanja (ispravka F-05).
 - Testiranje poslovnih scenarija.
 
+**Dogovoreni zahtjevi za ekran unosa inventure (D-034, nadograđeno D-040 pri zatvaranju Phase 01 — smjer odobren, implementacija ostaje za ovu fazu):**
+- Prethodno stanje artikla prikazano kao diskretan informativni badge (ne puna tabela).
+- Odvojeno polje za trenutno stanje (unos ostaje zaseban od prikaza prethodnog stanja).
+- Brojač evidentiranih artikala.
+- Progress bar.
+- Pretraga artikala tokom inventure.
+- Razlikovanje evidentirane nule od praznog/neevidentiranog unosa.
+- Vizuelna oznaka evidentiranog artikla.
+
+**Prijedlozi za razradu i odobrenje (D-040 — niži status od "dogovoreno", zahtijevaju posebnu razradu i odobrenje prije implementacije, ne samo potvrdu smjera):**
+- Filteri: svi / evidentirani / preostali artikli.
+- Automatsko čuvanje draft inventure.
+- Način potvrđivanja prebrojanog artikla (mehanizam nije odabran — npr. checkbox, tap-to-confirm).
+- Nastavak prekinute inventure (djelimično zavisno o draft/status konceptu koji ova ista faza tek definiše).
+
 **VAŽNO.** Tačne formule, pravila otpisa, ulaza robe, korekcija i finansijskih rezultata **moraju biti zasebno odobrene prije implementacije** — ovo nije samo implementacijski detalj nego poslovna odluka (otvorena pitanja #4, #5, #6 u specifikaciji). **Ne izjednačavati automatski obračunatu potrošnju sa stvarnom prodajom ili manjkom** — ovo je eksplicitno pravilo iz `PROJECT_SPECIFICATION.md` §9 i mora ostati vidljivo kroz cijelu implementaciju (npr. jasna oznaka "procijenjeno" u UI-ju).
 
 **Očekivani rezultat.** Inventura se može kreirati, popuniti, finalizovati i korigovati na način koji je finansijski konzistentan, revizibilan i otporan na promjene cijena/artikala nakon finalizacije.
 
 **Kriteriji prihvatanja.** Svaka finalizovana inventura čuva snapshot cijena iz trenutka finalizacije; razlika između dvije inventure je matematički tačna i jasno označena kao procjena; spremanje je transakciono (sve ili ništa); korekcija završene inventure ostavlja trag (ko, kada, šta je promijenjeno).
 
-**Potrebna poslovna odobrenja.** Kompletna metodologija obračuna (pitanje #4), proces ulaza robe i otpisa (pitanje #5), pravila korekcije završenih inventura (pitanje #6) — sve prije pisanja koda, ne tokom.
+**Potrebna poslovna odobrenja.** Kompletna metodologija obračuna (pitanje #4), proces ulaza robe i otpisa (pitanje #5), pravila korekcije završenih inventura (pitanje #6) — sve prije pisanja koda, ne tokom. Dodatno (D-040): razrada i odobrenje za filtere (svi/evidentirani/preostali), automatsko čuvanje draft inventure, mehanizam potvrđivanja prebrojanog artikla, nastavak prekinute inventure — ovi su trenutno samo prijedlozi, niže potvrđeni od "dogovorenih zahtjeva" iznad.
 
 **Funkcionalnosti izvan opsega.** Napredna poslovna analitika i predikcije (izvan MVP-a).
 
-**Trenutni status.** Planirano. Nije započeto. Poslovna metodologija (preduslov) još nije odobrena.
+**Trenutni status.** Planirano. Nije započeto. Poslovna metodologija (preduslov) još nije odobrena. Phase 01.8.8.3 (vizuelni redizajn `/inventories/create`, 26.12.2026.) je potvrdila da trenutni ekran ne prikazuje "prethodno stanje" niti ijedan status/smjena/draft koncept (ništa od toga `Create.php` trenutno ne izlaže) — ostaje u potpunosti za ovu fazu da definiše, nije ni početo ni nagovješteno vizuelnim radom. Otkrivena je i jedna sitna, čisto prikazna ispravka bez veze sa ovom fazom: `SaveInventory`-jeve validacijske poruke su sada vidljive korisniku (ranije bacane, nikad prikazane) — vidi `docs/phases/PHASE_01_8_8_3_INVENTORY_CREATE_REPORT.md` §7/§8. Phase 01.8.8.4 (redizajn `/inventories/date` i `/inventory/{inventory}`, 26.12.2026.) je potvrdila da je uklonjena "Vrijednost inventure" figura koristila **današnju** nabavnu cijenu kao da je historijska (kršenje `PROJECT_SPECIFICATION.md` §9) — vidi D-033; pravi historijski price snapshot (npr. `inventory_items.purchase_price_at_time`) ostaje za ovu fazu da implementira. Dodatno su evidentirane (D-034, smjer odobren — implementacija nije) preporuke za ekran unosa inventure: prikaz prethodnog stanja artikla, brza pretraga tokom unosa, brojač evidentiranih artikala, jasno razlikovanje evidentirane nule od neevidentiranog artikla, vizuelna oznaka evidentiranih artikala. **Pri formalnom zatvaranju Phase 01 (27.12.2026., D-040)** ove stavke su potvrđene/precizirane (badge za prethodno stanje, zasebno polje za trenutno stanje, progress bar — nova stavka) kao "dogovoreni zahtjevi" (vidi gore), uz dodatne, niže potvrđene prijedloge (filteri, auto-save drafta, potvrda prebrojanog artikla, nastavak prekinute inventure) koji čekaju posebnu razradu i odobrenje.
 
 ---
 
@@ -325,7 +361,7 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 
 **Funkcionalnosti izvan opsega.** Javna samostalna registracija (kontakt forma ostaje jedini javni ulaz).
 
-**Trenutni status.** Planirano. Nije započeto.
+**Trenutni status.** Planirano. Nije započeto. Phase 01.8.8.4 je evidentirala dodatnu preporuku za ovu fazu (D-034, smjer odobren — implementacija nije, dijeli se sa Phase 05): stalno dostupna (sticky) akcija spremanja inventure na mobilnom.
 
 ---
 
@@ -348,6 +384,7 @@ Za trenutni stvarni status pogledati [PROJECT_STATUS.md](PROJECT_STATUS.md) — 
 - Backup i restore (potvrda procedure, ne samo postojanje).
 - End-to-end testiranje (sve tri uloge, kompletni tokovi).
 - Production readiness kontrolna lista (`docs/analiza.md` §20.1 kao polazna tačka).
+- Odluka o session driveru (`.env` `SESSION_DRIVER=file`) i prikazu "Aktivnih sesija i uređaja" na `/user/profile` — Jetstream-ova postojeća funkcionalnost (nepromijenjena od Phase 01.8.8.5) oslanja se na upit nad `sessions` tabelom koji `file` driver ne podržava na isti način kao `database` driver; evidentirano u Phase 01.8.9 verifikaciji (27.12.2026.), zahtijeva `.env` izmjenu uz posebno odobrenje.
 
 **Očekivani rezultat.** Dokumentovana potvrda da aplikacija zadovoljava sigurnosne, funkcionalne i performansne kriterije za stvarne korisnike i stvarni novac.
 

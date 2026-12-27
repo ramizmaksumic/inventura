@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\RequireTenant;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\Dev\UiPreview;
 use App\Livewire\Products\Index;
 use App\Livewire\Inventory\Create;
 use App\Livewire\Inventory\Dashboard;
@@ -18,6 +19,20 @@ Route::get('/', function () {
 })->name('landing');
 
 require __DIR__.'/access.php';
+
+// Phase 01.8 Foundation Finalization — local-only design system preview.
+// Guarded three ways, same as /admin: environment check prevents the route
+// from ever registering outside local (so it cannot exist even if deployed
+// by mistake); 'auth' requires a session; 'can:access-platform' reuses the
+// existing Super Admin Gate (app/Providers/AppServiceProvider.php) — no new
+// authorization mechanism. Account status/session/must_change_password are
+// enforced globally by RejectInactiveAccount on the web middleware group
+// (bootstrap/app.php), same as every other route here.
+if (app()->environment('local')) {
+    Route::get('/_dev/ui-preview', UiPreview::class)
+        ->middleware(['auth', 'can:access-platform'])
+        ->name('dev.ui-preview');
+}
 
 Route::middleware(['auth', RequireTenant::class])->group(function () {
 

@@ -1,112 +1,100 @@
-<div class="max-w-6xl mx-auto py-10">
-    <div class="relative mb-6 max-w-md">
+{{--
+    Phase 01.8.8.4 redesign — see docs/phases/PHASE_01_8_8_4_INVENTORY_HISTORY_REPORT.md.
+    app/Livewire/Inventory/Date.php is UNCHANGED (same wire:model-debounced
+    search, pagination, tenant scope, authorization) — only this view was
+    rewritten, onto the same ui/* components/tokens as the Dashboard's
+    "Posljednje inventure" list (task's explicit instruction to match it).
+--}}
+<div class="flex flex-col gap-8">
 
-        {{-- search icon --}}
-        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <svg class="w-5 h-5 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M21 21l-4.35-4.35m1.85-5.65a7.5 7.5 0 11-15 0a7.5 7.5 0 0115 0z" />
-            </svg>
+    <x-ui.layout.page-header
+        title="Historija inventura"
+        description="Pregled svih inventura vašeg objekta, od najnovije."
+    >
+        @can('create', \App\Models\Inventory::class)
+            <x-slot name="actions">
+                <x-ui.button variant="primary" href="{{ route('inventories.create') }}">
+                    <x-ui.icon name="plus" class="size-4" />
+                    Nova inventura
+                </x-ui.button>
+            </x-slot>
+        @endcan
+    </x-ui.layout.page-header>
+
+    <x-ui.data.card :padded="false">
+        <div class="p-6 pb-0">
+            {{-- Postojeća pretraga, nepromijenjena funkcionalnost
+                 (wire:model.live.debounce po datumu), samo restilizovana. --}}
+            <div class="relative max-w-sm">
+                <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <x-ui.forms.input
+                    type="text"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Pretraži po datumu (npr. 2026-01)..."
+                    aria-label="Pretraži inventure po datumu"
+                    class="{{ $search ? 'pl-10 pr-10' : 'pl-10' }}"
+                />
+                @if($search)
+                    <button
+                        type="button"
+                        wire:click="$set('search', '')"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted transition hover:text-ink"
+                        aria-label="Obriši pretragu"
+                    >
+                        <x-ui.icon name="x" class="size-4" />
+                    </button>
+                @endif
+            </div>
         </div>
 
-        {{-- input --}}
-        <input
-            type="text"
-            wire:model.live.debounce.300ms="search"
-            placeholder="Pretraži artikle..."
-            class="w-full pl-10 pr-10 py-2 border rounded-lg
-               focus:ring-2 focus:ring-green-500
-               focus:border-green-500 outline-none">
+        <div class="p-6">
+            @if($allInventories->isEmpty())
+                <x-ui.feedback.empty-state
+                    icon="clipboard-list"
+                    :title="$search ? 'Nema rezultata' : 'Još nema inventura'"
+                    :description="$search ? 'Pokušajte sa drugim datumom.' : 'Kad završite prvu inventuru, pojavit će se ovdje.'"
+                >
+                    @can('create', \App\Models\Inventory::class)
+                        @if(! $search)
+                            <x-slot name="actions">
+                                <x-ui.button variant="secondary" href="{{ route('inventories.create') }}">
+                                    Nova inventura
+                                </x-ui.button>
+                            </x-slot>
+                        @endif
+                    @endcan
+                </x-ui.feedback.empty-state>
+            @else
+                <x-ui.data.table>
+                    <thead>
+                        <tr>
+                            <x-ui.data.table-header>ID</x-ui.data.table-header>
+                            <x-ui.data.table-header>Datum</x-ui.data.table-header>
+                            <x-ui.data.table-header>Evidentirao</x-ui.data.table-header>
+                            <x-ui.data.table-header><span class="sr-only">Akcija</span></x-ui.data.table-header>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach($allInventories as $inventory)
+                            <x-ui.data.table-row wire:key="history-inventory-{{ $inventory->id }}">
+                                <x-ui.data.table-cell class="text-muted">#{{ $inventory->id }}</x-ui.data.table-cell>
+                                <x-ui.data.table-cell>{{ \Carbon\Carbon::parse($inventory->inventory_date)->format('d.m.Y.') }}</x-ui.data.table-cell>
+                                <x-ui.data.table-cell>{{ $inventory->user->name ?? '—' }}</x-ui.data.table-cell>
+                                <x-ui.data.table-cell class="text-right">
+                                    <x-ui.button variant="ghost" type="button" href="{{ route('inventory.show', $inventory->id) }}" class="!h-9 !px-3">
+                                        Detalji
+                                    </x-ui.button>
+                                </x-ui.data.table-cell>
+                            </x-ui.data.table-row>
+                        @endforeach
+                    </tbody>
+                </x-ui.data.table>
 
-        {{-- clear button --}}
-        @if($search)
-        <button
-            wire:click="$set('search','')"
-            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600">
-
-            <svg class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M6 18L18 6M6 6l12 12" />
-            </svg>
-
-        </button>
-        @endif
-
-    </div>
-
-
-    <div class="flex justify-between items-center mb-6">
-
-        <h1 class="text-2xl font-bold">
-            Inventura
-        </h1>
-
-        <a href="/inventories/create" class="bg-green-600 text-white px-4 py-2 rounded font-oswald">
-            + Nova inventura
-        </a>
-
-    </div>
-
-    <div class="bg-white rounded shadow p-6">
-
-        <table class="w-full">
-
-            <thead class="font-oswald">
-                <tr class="border-b text-left text-sm">
-                    <th class="py-2">Datum</th>
-
-                    <th>Korisnik</th>
-                    <th>Akcija</th>
-                </tr>
-            </thead>
-
-            <tbody class="text-sm">
-
-                @foreach ($allInventories as $inventory )
-
-                <tr class="border-b hover:bg-gray-50 hover:shadow-xl">
-
-                    <td class="py-3 font-medium">
-                        {{ \Carbon\Carbon::parse($inventory->inventory_date)->format('d.m.Y') }}
-                    </td>
-
-                    <td>
-                        {{ $inventory->user->name ?? '-' }}
-                    </td>
-                    <td>
-                        <a
-                            href="{{ route('inventory.show', $inventory->id) }}"
-                            class="text-blue-600 hover:underline">
-                            Pregled
-                        </a>
-                    </td>
-
-
-
-
-                </tr>
-                @endforeach
-
-
-
-
-            </tbody>
-
-        </table>
-        <div class="p-4">
-            {{ $allInventories->links() }}
+                <div class="mt-4">
+                    {{ $allInventories->links() }}
+                </div>
+            @endif
         </div>
-
-    </div>
+    </x-ui.data.card>
 
 </div>

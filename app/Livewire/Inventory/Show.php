@@ -32,14 +32,20 @@ class Show extends Component
 
         $this->canViewStockValuation = $this->isOwner();
 
+        // Phase 01.8.8.4: the redesigned page shows who recorded the
+        // inventory ("Evidentirao") — minimal read-only eager load (same
+        // id/name-only shape as Dashboard's recent-inventories list) so
+        // that display doesn't trigger a separate lazy query.
+        $inventory->loadMissing(['user' => fn ($query) => $query->select('id', 'name')]);
+
         $this->inventory = $inventory;
 
-        $productColumns = $this->canViewStockValuation
-            ? ['id', 'team_id', 'name', 'unit_type', 'purchase_price']
-            : ['id', 'team_id', 'name', 'unit_type'];
-
+        // Phase 01.8.9 (D-036): purchase_price was loaded here for Owner
+        // but the redesigned view (D-033) never shows it or anything
+        // derived from it — removed, not just left unused, per AGENTS.md
+        // §5 (don't fetch purchase-price data that isn't actually needed).
         $this->items = $inventory->items()
-            ->with(['product' => fn ($query) => $query->select($productColumns)])
+            ->with(['product' => fn ($query) => $query->select(['id', 'team_id', 'name', 'unit_type'])])
             ->orderBy('product_id')
             ->get();
 
